@@ -3,7 +3,7 @@ import { Reserva } from "./reserva.model";
 export interface ReservaAuditoria {
   uuid?: string;
   estado?: boolean;
-  fechaCreacion?: Date;
+  fechaAccion?: Date | string;
 
   accion: string;
   usuarioUuid: string;

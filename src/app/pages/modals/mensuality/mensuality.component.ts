@@ -74,6 +74,7 @@ export class MensualityComponent implements OnInit {
   defaultPeriodo?: { mesFiltro?: number; anioFiltro?: number };
 
   isLoading = false;
+  periodRegistrationsLoaded = false;
 
   catalogs: MensualityCatalogs = {
     organizations: [],
@@ -223,6 +224,9 @@ export class MensualityComponent implements OnInit {
       if (this.reservationForm?.get('periodSelection')?.touched && !this.selectedDetailsCount) {
         blockers.push('Seleccione al menos un estudiante y una mensualidad.');
       }
+      if (!this.periodRegistrationsLoaded) {
+        blockers.push('No se pudo verificar las mensualidades registradas. Vuelva a cargar el formulario antes de continuar.');
+      }
       if (this.hasSelectedRegisteredPeriod()) {
         blockers.push('Hay mensualidades seleccionadas que ya están registradas. Desmarque esos períodos.');
       }
@@ -302,7 +306,6 @@ export class MensualityComponent implements OnInit {
     const schoolUuid = escuela.uuid;
     const setReservations = (reservations: Reserva[]): void => {
       if (this.selection.school?.uuid !== schoolUuid) return;
-      // The fresh response is authoritative; embedded school data may still show a closed base as open.
       const eligibleReservations = this.userRole === 'Contribuyente'
         ? reservations.filter(reserva => reserva.contribuyenteDto?.uuid === this.userData?.uuid)
         : reservations;
@@ -330,8 +333,6 @@ export class MensualityComponent implements OnInit {
 
   private async getAvailableBaseReservations(schoolUuid: string): Promise<Reserva[]> {
     const reservations: Reserva[] = [];
-    // Use the same authorized list as the selector, including any additional pages of school history.
-    // This lookup only reads states; it must not trigger another RUAT review before registering a fee.
     let page = 0;
     while (true) {
       const response = await this.reservaService.getAll(page, 1000, {
@@ -511,7 +512,6 @@ export class MensualityComponent implements OnInit {
     try {
       this.isLoading = true;
 
-      // A different authorized user may have closed the base while this form was open.
       const schoolUuid = this.selection.school.uuid!;
       const baseUuid = this.selection.baseReservation.uuid;
       const basesActuales = await this.getAvailableBaseReservations(schoolUuid);
@@ -635,14 +635,21 @@ export class MensualityComponent implements OnInit {
   }
 
   private loadAllPeriodRegistrations(): void {
+    this.periodRegistrationsLoaded = false;
     this.reservaPeriodoService.getAllWithoutPagination().subscribe({
       next: (response: any) => {
-        this.catalogs.periodRegistrations = Array.isArray(response)
-          ? response
-          : (response?.content || []);
+        const registrations = Array.isArray(response) ? response : response?.content;
+        if (!Array.isArray(registrations)) {
+          this.catalogs.periodRegistrations = [];
+          this.periodRegistrationsLoaded = false;
+          return;
+        }
+        this.catalogs.periodRegistrations = registrations;
+        this.periodRegistrationsLoaded = true;
       },
       error: () => {
         this.catalogs.periodRegistrations = [];
+        this.periodRegistrationsLoaded = false;
       }
     });
   }
@@ -651,9 +658,11 @@ export class MensualityComponent implements OnInit {
   private async refreshPeriodRegistrations(): Promise<void> {
     const response: any = await this.reservaPeriodoService.getAllWithoutPagination().toPromise();
     if (!Array.isArray(response)) {
+      this.periodRegistrationsLoaded = false;
       throw new Error('No se pudo verificar las mensualidades ya registradas. Intente nuevamente.');
     }
     this.catalogs.periodRegistrations = response;
+    this.periodRegistrationsLoaded = true;
   }
 
   private hasSelectedRegisteredPeriod(): boolean {
@@ -754,6 +763,11 @@ export class MensualityComponent implements OnInit {
   togglePeriodo(estudiante: EstudianteEscuela, periodo: { mes: number; año: number }, event: Event): void {
     const key = this.getDetailKey(estudiante.uuid!, periodo.año, periodo.mes);
     if ((event.target as HTMLInputElement).checked) {
+      if (!this.periodRegistrationsLoaded || this.isPeriodoRegistrado(estudiante, periodo)) {
+        this.selection.detailKeys.delete(key);
+        this.updatePeriodSelectionControl(true);
+        return;
+      }
       this.selection.detailKeys.add(key);
     } else {
       this.selection.detailKeys.delete(key);
@@ -768,7 +782,6 @@ export class MensualityComponent implements OnInit {
   isPeriodoRegistrado(estudiante: EstudianteEscuela, periodo: { mes: number; año: number }): boolean {
     return this.catalogs.periodRegistrations.some(item =>
       item.estudianteEscuelaDto?.uuid === estudiante.uuid &&
-      item.reservaRecurrenteBaseDto?.uuid === this.selection.baseReservation?.uuid &&
       item.reservaDto?.organizacionDto?.uuid === this.selection.school?.uuid &&
       item.mes === periodo.mes &&
       item.año === periodo.año &&
@@ -776,7 +789,42 @@ export class MensualityComponent implements OnInit {
     );
   }
 
+  getAvailableStudentsForPeriod(periodo: { mes: number; año: number }): EstudianteEscuela[] {
+    return this.selection.students.filter(estudiante => !this.isPeriodoRegistrado(estudiante, periodo));
+  }
+
+  isPeriodColumnSelected(periodo: { mes: number; año: number }): boolean {
+    const availableStudents = this.getAvailableStudentsForPeriod(periodo);
+    return availableStudents.length > 0 && availableStudents.every(estudiante =>
+      this.isPeriodoSelected(estudiante, periodo)
+    );
+  }
+
+  isPeriodColumnPartiallySelected(periodo: { mes: number; año: number }): boolean {
+    const availableStudents = this.getAvailableStudentsForPeriod(periodo);
+    const selectedCount = availableStudents.filter(estudiante =>
+      this.isPeriodoSelected(estudiante, periodo)
+    ).length;
+    return selectedCount > 0 && selectedCount < availableStudents.length;
+  }
+
+  togglePeriodColumn(periodo: { mes: number; año: number }, event: Event): void {
+    if (!this.periodRegistrationsLoaded) return;
+
+    const checked = (event.target as HTMLInputElement).checked;
+    this.getAvailableStudentsForPeriod(periodo).forEach(estudiante => {
+      const key = this.getDetailKey(estudiante.uuid!, periodo.año, periodo.mes);
+      if (checked) {
+        this.selection.detailKeys.add(key);
+      } else {
+        this.selection.detailKeys.delete(key);
+      }
+    });
+    this.updatePeriodSelectionControl(true);
+  }
+
   selectAvailablePeriods(estudiante: EstudianteEscuela): void {
+    if (!this.periodRegistrationsLoaded) return;
     this.catalogs.periods.forEach(periodo => {
       if (!this.isPeriodoRegistrado(estudiante, periodo)) {
         this.selection.detailKeys.add(this.getDetailKey(estudiante.uuid!, periodo.año, periodo.mes));

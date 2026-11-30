@@ -134,7 +134,7 @@
         [multiCheck]="canActivate.includes('CONSULTAR')"
         [emptyMessage]="'No hay liquidaciones Borderoux registradas.'"
         emptyDescription="Registre la primera liquidación con el botón Nueva liquidación."
-        (showItemEmitter)="openModal($event,'show','xl')"
+        (showItemEmitter)="openModal($event,'show','lg')"
         (consultItemEmitter)="openModal($event,'consult','md')"
         (closeItemEmitter)="openModal($event,'annularModal','')"
         (recordsEmitter)="showTicket($event)"

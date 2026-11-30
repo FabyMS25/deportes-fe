@@ -23,7 +23,7 @@ import { obtenerHorasValidacionPago } from 'src/app/core/utils/configuracion-sis
   selector: 'app-booking-recurrent-modal',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, 
-    NgbNavModule, FormsModule, TicketComponent],
+    NgbNavModule, FormsModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './modal-booking-recurrent.component.html',
   styleUrls: ['./modal-booking-recurrent.component.scss']

@@ -30,7 +30,7 @@ export interface ReservaBorderoux {
   campoDeportivoDto?: Pick<CampoDeportivo, 'uuid' | 'nombre'> & {
     complejoDto?: Pick<ComplejoDeportivo, 'uuid' | 'nombre'>;
   };
-  categoriaDeportivaDto?: Pick<Categoria, 'uuid'> | null;
+  categoriaDeportivaDto?: Pick<Categoria, 'uuid'> & Partial<Pick<Categoria, 'nombre'>> | null;
   talonariosDtoList: ReservaBorderouxTalonario[];
   reservaDto?: Pick<Reserva, 'uuid'>;
 }

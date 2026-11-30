@@ -1,73 +1,126 @@
-<div class="modal-content">
-  <div class="modal-header">
-    <div>
-      <h5 class="modal-title mb-1">{{ accion === 'consult' ? 'Consulta RUAT' : accion === 'annularModal' ? 'Anular liquidación Borderoux' : 'Detalle de liquidación Borderoux' }}</h5>
-      <small class="text-muted" *ngIf="row">Reserva {{ row.numeroReserva || 'N/A' }} · {{ row.organizacionDto?.nombre || 'Sin organización' }}</small>
+<ng-template #annularModal>
+  <div class="modal-content border-0">
+    <div class="modal-header border-0 pb-0 justify-content-center position-relative">
+      <h4 class="modal-title text-center">Anular registro de Borderoux</h4>
+      <button type="button" class="btn-close position-absolute end-0 me-3" aria-label="Cerrar" (click)="close()"></button>
     </div>
-    <button type="button" class="btn-close" aria-label="Cerrar" (click)="close()"></button>
-  </div>
-
-  <div class="modal-body" *ngIf="accion === 'show' && row">
-    <div class="row g-3 mb-3">
-      <div class="col-sm-6 col-lg-3"><small class="text-muted d-block">Estado</small><strong>{{ row.estadoReserva }}</strong></div>
-      <div class="col-sm-6 col-lg-3"><small class="text-muted d-block">Contribuyente</small><strong>{{ row.contribuyenteDto.nombreCompleto || row.contribuyenteDto.nombre || 'N/A' }}</strong></div>
-      <div class="col-sm-6 col-lg-3"><small class="text-muted d-block">N.º tasa</small><strong>{{ row.numeroTasa || 'N/A' }}</strong></div>
-      <div class="col-sm-6 col-lg-3"><small class="text-muted d-block">Total</small><strong>{{ row.montoTotal | number:'1.2-2' }} Bs.</strong></div>
+    <div class="modal-body px-5 pt-2">
+      <p class="text-muted text-center mb-3">Esta acción no podrá ser revertida. La liquidación <strong>{{ row.numeroReserva || 'N/A' }}</strong> será anulada localmente solo después de que RUAT confirme la anulación de la tasa.</p>
+      <form #annulForm="ngForm">
+        <div class="mb-2">
+          <label class="form-label">Motivo de la anulación *</label>
+          <select class="form-select" name="motivo" [(ngModel)]="motivo" required>
+            <option value="">Seleccione un motivo</option>
+            <option value="A SOLICITUD DEL CONTRIBUYENTE">A SOLICITUD DEL CONTRIBUYENTE</option>
+            <option value="NO SE EFECTUO EL PAGO EN EL DIA DE REGISTRO">NO SE EFECTUO EL PAGO EN EL DIA DE REGISTRO</option>
+            <option value="REGISTRO DE DATOS INCONSISTENTES">REGISTRO DE DATOS INCONSISTENTES</option>
+          </select>
+        </div>
+        <div class="mb-2">
+          <label class="form-label">Observación *</label>
+          <input class="form-control" name="observation" [(ngModel)]="observation" required minlength="11" placeholder="Mínimo 11 caracteres">
+        </div>
+        <div class="text-muted small mt-2"><i class="ri-error-warning-line me-1"></i>Al confirmar, este registro de liquidación no podrá reactivarse.</div>
+      </form>
     </div>
-    <div class="d-flex flex-wrap gap-2 mb-3">
-      <button *ngIf="canActivate.includes('CONSULTAR')" type="button" class="btn btn-soft-primary btn-sm" [disabled]="isConsulting" (click)="consultPayment()">
-        <span *ngIf="isConsulting" class="spinner-border spinner-border-sm me-1"></span><i *ngIf="!isConsulting" class="ri-search-eye-line me-1"></i>Consultar RUAT
+    <div class="modal-footer border-0 justify-content-center pt-1 pb-4">
+      <button type="button" class="btn btn-link text-success" [disabled]="isLoading" (click)="close()"><i class="ri-close-line me-1"></i>Cancelar</button>
+      <button type="button" class="btn btn-danger" [disabled]="!motivo || observation.trim().length < 11 || isLoading || closeAction?.kind !== 'annul'" (click)="annul()">
+        <span *ngIf="isLoading" class="spinner-border spinner-border-sm me-1"></span><i *ngIf="!isLoading" class="ri-delete-bin-line me-1"></i>{{ isLoading ? 'Procesando…' : 'Anular' }}
       </button>
-      <button *ngIf="canActivate.includes('GENERAR TICKET')" type="button" class="btn btn-soft-info btn-sm" (click)="openTicket()"><i class="ri-file-list-3-line me-1"></i>Generar ticket</button>
-      <button *ngIf="canActivate.includes('ANULAR') && closeAction" type="button" class="btn btn-soft-danger btn-sm" (click)="accion='annularModal'">{{ closeAction.label }}</button>
-    </div>
-    <div class="table-responsive">
-      <table class="table table-sm table-bordered align-middle">
-        <thead class="table-light"><tr><th>Fecha actividad</th><th>Complejo</th><th>Campo</th><th>Categoría</th><th>Porcentaje</th><th class="text-end">Subtotal</th><th>Talonarios</th></tr></thead>
-        <tbody>
-          <tr *ngFor="let detalle of row.reservasBorderouxDtoList || []">
-            <td>{{ detalle.fechaActividad | date:'dd/MM/yyyy' }}</td>
-            <td>{{ detalle.complejoDto?.nombre || detalle.campoDeportivoDto?.complejoDto?.nombre || 'N/A' }}</td>
-            <td>{{ detalle.campoDeportivoDto?.nombre || 'N/A' }}</td>
-            <td>{{ detalle.categoriaDeportivaDto?.uuid || 'N/A' }}</td>
-            <td>{{ detalle.porcentajeAplicado ?? 'N/A' }}%</td>
-            <td class="text-end">{{ detalle.subtotal | number:'1.2-2' }} Bs.</td>
-            <td>
-              <div *ngFor="let talonario of detalle.talonariosDtoList || []" class="small">
-                {{ talonario.serieTalonario || 'Talonario' }} · #{{ talonario.numeroInicial }}–{{ talonario.numeroFinal }} · vendidas {{ talonario.cantidadVendida ?? talonario.cantidad ?? 0 }} · {{ talonario.montoBorderoux | number:'1.2-2' }} Bs.
-              </div>
-            </td>
-          </tr>
-          <tr *ngIf="!row.reservasBorderouxDtoList?.length"><td colspan="7" class="text-center text-muted">Sin actividades registradas.</td></tr>
-        </tbody>
-        <tfoot><tr><th colspan="5" class="text-end">Total liquidación</th><th class="text-end">{{ row.montoTotal | number:'1.2-2' }} Bs.</th><td></td></tr></tfoot>
-      </table>
     </div>
   </div>
+</ng-template>
 
-  <div class="modal-body" *ngIf="accion === 'consult'">
-    <div *ngIf="isConsulting" class="text-center py-4"><span class="spinner-border text-primary"></span><p class="text-muted mt-2">Consultando RUAT...</p></div>
-    <div *ngFor="let item of consultation" class="alert" [ngClass]="'alert-' + (item.type === 'error' ? 'danger' : item.type)">
-      <strong>{{ item.reservaDto?.numeroReserva || 'Liquidación' }} · {{ item.type }}</strong>
-      <div>{{ item.text }}</div><div *ngIf="item.pagoData" class="small mt-2">Pago: {{ item.pagoData.fechaPago }} · {{ item.pagoData.montoPago || item.pagoData.montoPagado }} Bs. · {{ item.pagoData.formaPago }}</div>
+<div class="modal-content" *ngIf="accion === 'show' && row">
+  <div class="modal-header border-bottom py-2 px-3">
+    <div class="d-flex w-100 align-items-start justify-content-between gap-3">
+      <div class="d-flex align-items-start gap-2">
+        <div class="avatar-sm flex-shrink-0"><span class="avatar-title rounded-circle bg-warning-subtle"><img src="assets/icons/logos/logo-sm.png" class="img-fluid" alt="Logo"></span></div>
+        <div>
+          <div class="d-flex align-items-center gap-2"><h5 class="modal-title mb-0">Detalle de liquidación Borderoux</h5><span class="badge" [ngClass]="getStatusBadgeClass(row.estadoReserva)">{{ row.estadoReserva || 'N/A' }}</span></div>
+          <div class="small text-muted">{{ row.organizacionDto?.nombre || row.campoDeportivoDto?.complejoDto?.nombre || 'Liquidación Borderoux' }}</div>
+          <div class="small text-muted">Reserva {{ row.numeroReserva || 'N/A' }}</div>
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <div class="text-end" *ngIf="row.numeroTasa"><small class="text-muted d-block text-uppercase">Tasa</small><strong>{{ row.numeroTasa }}</strong></div>
+        <div class="btn-group" *ngIf="canActivate.length">
+          <button *ngIf="canActivate.includes('CONSULTAR')" type="button" class="btn btn-soft-primary btn-sm" [disabled]="isConsulting" (click)="consultPayment()"><span *ngIf="isConsulting" class="spinner-border spinner-border-sm me-1"></span><i *ngIf="!isConsulting" class="ri-search-eye-line me-1"></i>Consultar RUAT</button>
+          <button *ngIf="canActivate.includes('GENERAR TICKET')" type="button" class="btn btn-soft-info btn-sm" (click)="openTicket()"><i class="ri-file-list-3-line me-1"></i>Ticket</button>
+          <button *ngIf="closeAction" type="button" class="btn btn-soft-danger btn-sm" (click)="openAnnulModal(annularModal)"><i class="ri-close-line me-1"></i>{{ closeAction.label }}</button>
+        </div>
+        <button type="button" class="btn-close" aria-label="Cerrar" (click)="close()"></button>
+      </div>
     </div>
+  </div>
+  <div class="modal-body py-2 px-3">
+    <div *ngIf="isLoadingDetail" class="text-center py-4"><span class="spinner-border text-primary"></span><p class="text-muted mt-2">Cargando detalle…</p></div>
+    <ng-container *ngIf="!isLoadingDetail">
+      <div class="alert alert-borderless py-2 px-3 mb-2" [ngClass]="getStatusAlertClass(row.estadoReserva)"><strong>Estado actual: {{ row.estadoReserva || 'N/A' }}</strong><div class="small">{{ getStatusDescription(row.estadoReserva) }}</div></div>
+      <ul class="nav nav-tabs nav-tabs-custom mb-2">
+        <li class="nav-item"><button type="button" class="nav-link" [class.active]="activeTab === 1" (click)="activeTab=1"><i class="ri-information-line me-1"></i>Información general</button></li>
+        <li class="nav-item"><button type="button" class="nav-link" [class.active]="activeTab === 2" (click)="activeTab=2"><i class="ri-ticket-line me-1"></i>Actividades y talonarios <span class="badge bg-primary ms-1">{{ activities.length }}</span></button></li>
+        <li class="nav-item"><button type="button" class="nav-link" [class.active]="activeTab === 3" (click)="activeTab=3"><i class="ri-money-dollar-circle-line me-1"></i>Pagos y auditoría</button></li>
+      </ul>
+      <div *ngIf="activeTab === 1" class="row g-2">
+        <div class="col-12"><div class="card border mb-0"><div class="card-header bg-light py-2"><h6 class="mb-0">Reserva, tasa y estado</h6></div><div class="card-body py-2"><div class="row g-2">
+          <div class="col-md-3"><small class="text-muted d-block">Número de reserva</small><strong>{{ row.numeroReserva || 'N/A' }}</strong></div><div class="col-md-3"><small class="text-muted d-block">Número de tasa</small><strong>{{ row.numeroTasa || 'N/A' }}</strong></div><div class="col-md-3"><small class="text-muted d-block">Monto total</small><strong>{{ row.montoTotal | number:'1.2-2' }} Bs.</strong></div><div class="col-md-3"><small class="text-muted d-block">Validación</small><strong>{{ row.estadoValidacion || 'N/A' }}</strong></div>
+          <div class="col-md-3"><small class="text-muted d-block">Tipo de reserva</small><strong>{{ row.tipoReserva || 'N/A' }}</strong></div><div class="col-md-3"><small class="text-muted d-block">Fecha de registro</small><strong>{{ row.fechaCreacion | date:'dd/MM/yyyy HH:mm' }}</strong></div><div class="col-md-3"><small class="text-muted d-block">Fecha de actualización</small><strong>{{ row.fechaActualizacion ? (row.fechaActualizacion | date:'dd/MM/yyyy HH:mm') : 'N/A' }}</strong></div><div class="col-md-3"><small class="text-muted d-block">Fecha de reserva</small><strong>{{ row.fechaReserva | date:'dd/MM/yyyy' }}</strong></div>
+          <div class="col-md-6" *ngIf="row.esReservaGratuita"><small class="text-muted d-block">Motivo de gratuidad</small><strong>{{ row.motivoGratuidad || 'N/A' }}</strong></div><div class="col-md-6"><small class="text-muted d-block">Creado por</small><strong>{{ row.creadoPor || 'N/A' }}</strong></div><div class="col-md-6"><small class="text-muted d-block">Autorizado por</small><strong>{{ row.autorizadoPor || 'N/A' }}</strong></div><div class="col-md-6"><small class="text-muted d-block">Aprobado por</small><strong>{{ row.aprobadoPor || 'N/A' }}</strong></div>
+        </div></div></div></div>
+        <div class="col-12"><div class="card border mb-0"><div class="card-header bg-light py-2"><h6 class="mb-0">Contribuyente responsable</h6></div><div class="card-body py-2"><div class="row g-2">
+          <div class="col-md-4"><small class="text-muted d-block">Nombre</small><strong>{{ row.contribuyenteDto.nombreCompleto || row.contribuyenteDto.nombre || 'N/A' }}</strong></div><div class="col-md-4"><small class="text-muted d-block">Documento</small><strong>{{ row.contribuyenteDto.tipoDocumento || '' }} {{ row.contribuyenteDto.numeroDocumento || 'N/A' }}</strong></div><div class="col-md-4"><small class="text-muted d-block">Código contribuyente</small><strong>{{ row.contribuyenteDto.codigoContribuyente || 'N/A' }}</strong></div><div class="col-md-4"><small class="text-muted d-block">Teléfono</small><strong>{{ row.contribuyenteDto.telefono || 'N/A' }}</strong></div><div class="col-md-4"><small class="text-muted d-block">Correo</small><strong>{{ row.contribuyenteDto.email || 'N/A' }}</strong></div><div class="col-md-4"><small class="text-muted d-block">Estado RUAT</small><strong>{{ row.contribuyenteDto.estadoRuat || 'N/A' }}</strong></div>
+        </div></div></div></div>
+        <div class="col-12" *ngIf="row.organizacionDto"><div class="card border mb-0"><div class="card-header bg-light py-2"><h6 class="mb-0">Organización</h6></div><div class="card-body py-2"><div class="row g-2"><div class="col-md-4"><small class="text-muted d-block">Nombre</small><strong>{{ row.organizacionDto.nombre || 'N/A' }}</strong></div><div class="col-md-4"><small class="text-muted d-block">Disciplina</small><strong>{{ row.organizacionDto.disciplina || 'N/A' }}</strong></div><div class="col-md-4"><small class="text-muted d-block">Responsable</small><strong>{{ row.organizacionDto.entrenador || 'N/A' }}</strong></div></div></div></div></div>
+      </div>
+      <div *ngIf="activeTab === 2" class="card border mb-0"><div class="card-header bg-light py-2 d-flex justify-content-between"><h6 class="mb-0">Detalle completo por actividad y talonario</h6><strong>{{ activities.length }} actividad(es)</strong></div><div class="card-body p-2">
+        <div *ngFor="let detalle of activities; let i=index" class="card border shadow-none mb-2"><div class="card-header bg-light py-2"><h6 class="mb-0">Actividad {{ i+1 }} · {{ detalle.fechaActividad | date:'dd/MM/yyyy' }}</h6></div><div class="card-body py-2"><div class="row g-2 mb-2"><div class="col-md-3"><small class="text-muted d-block">Complejo</small><strong>{{ detalle.complejoDto?.nombre || detalle.campoDeportivoDto?.complejoDto?.nombre || 'N/A' }}</strong></div><div class="col-md-3"><small class="text-muted d-block">Campo</small><strong>{{ detalle.campoDeportivoDto?.nombre || 'N/A' }}</strong></div><div class="col-md-3"><small class="text-muted d-block">Categoría</small><strong>{{ detalle.categoriaDeportivaDto?.nombre || 'N/A' }}</strong></div><div class="col-md-3"><small class="text-muted d-block">Estado / registro</small><strong>{{ detalle.estado === false ? 'Inactivo' : 'Activo' }} · {{ detalle.fechaCreacion ? (detalle.fechaCreacion | date:'dd/MM/yyyy HH:mm') : 'N/A' }}</strong></div><div class="col-md-3"><small class="text-muted d-block">Porcentaje aplicado</small><strong>{{ detalle.porcentajeAplicado ?? 'N/A' }}%</strong></div><div class="col-md-3"><small class="text-muted d-block">Subtotal</small><strong>{{ detalle.subtotal | number:'1.2-2' }} Bs.</strong></div><div class="col-md-6"><small class="text-muted d-block">Observaciones</small><strong>{{ detalle.observaciones || 'Sin observaciones' }}</strong></div></div>
+          <div class="table-responsive"><table class="table table-sm table-bordered align-middle mb-0"><thead class="table-light"><tr><th>Serie / talonario</th><th>Rango</th><th class="text-end">Precio boleta</th><th class="text-end">Total boletas</th><th class="text-end">Anuladas</th><th class="text-end">Vendidas</th><th class="text-end">Total vendido</th><th class="text-end">Monto Borderoux</th><th>Estado / registro</th></tr></thead><tbody><tr *ngFor="let t of detalle.talonariosDtoList || []"><td>{{ t.serieTalonario || 'N/A' }}</td><td>{{ t.numeroInicial }}–{{ t.numeroFinal }}</td><td class="text-end">{{ t.precioBoleta | number:'1.2-2' }} Bs.</td><td class="text-end">{{ t.totalBoletas ?? t.cantidad ?? 'N/A' }}</td><td class="text-end">{{ t.cantidadAnuladas ?? 0 }}</td><td class="text-end">{{ t.cantidadVendida ?? 0 }}</td><td class="text-end">{{ ((t.cantidadVendida || 0) * (t.precioBoleta || 0)) | number:'1.2-2' }} Bs.</td><td class="text-end">{{ t.montoBorderoux | number:'1.2-2' }} Bs.</td><td>{{ t.estado === false ? 'Inactivo' : 'Activo' }}<div class="small text-muted">{{ t.fechaCreacion ? (t.fechaCreacion | date:'dd/MM/yyyy HH:mm') : '' }}</div></td></tr><tr *ngIf="!detalle.talonariosDtoList.length"><td colspan="9" class="text-center text-muted">Sin talonarios registrados.</td></tr></tbody><tfoot><tr><th colspan="7" class="text-end">Subtotal de actividad</th><th class="text-end">{{ detalle.subtotal | number:'1.2-2' }} Bs.</th><td></td></tr></tfoot></table></div>
+        </div></div>
+        <div *ngIf="!activities.length" class="alert alert-warning mb-0">No hay actividades registradas.</div>
+        <div class="text-end fw-semibold fs-6">Total de la liquidación: {{ row.montoTotal | number:'1.2-2' }} Bs.</div>
+      </div></div>
+      <div *ngIf="activeTab === 3" class="row g-2">
+        <div class="col-12"><div class="card border mb-0"><div class="card-header bg-light py-2"><h6 class="mb-0">Pagos registrados</h6></div><div class="table-responsive" *ngIf="row.pagosDtoList?.length; else noBorderouxPayments"><table class="table table-sm table-bordered align-middle mb-0"><thead class="table-light"><tr><th>Fecha</th><th>Estado</th><th>Forma de pago</th><th>Entidad</th><th>Folio</th><th class="text-end">Monto</th></tr></thead><tbody><tr *ngFor="let pago of row.pagosDtoList"><td>{{ pago.fechaPago | date:'dd/MM/yyyy' }}</td><td>{{ pago.estadoPago || 'N/A' }}</td><td>{{ pago.formaPago || 'N/A' }}</td><td>{{ pago.entidadFinanciera || 'N/A' }}</td><td>{{ pago.folio || 'N/A' }}</td><td class="text-end">{{ pago.montoPagado | number:'1.2-2' }} Bs.</td></tr></tbody></table></div><ng-template #noBorderouxPayments><div class="p-3 text-muted">No hay pagos locales registrados.</div></ng-template></div></div>
+        <div class="col-12"><div class="card border mb-0"><div class="card-header bg-light py-2"><h6 class="mb-0">Auditoría</h6></div><div class="table-responsive" *ngIf="row.auditoriasDtoList?.length; else noBorderouxAudit"><table class="table table-sm table-bordered align-middle mb-0"><thead class="table-light"><tr><th>Fecha de acción</th><th>Acción</th><th>Usuario UUID</th><th>Estado</th><th>Estado anterior</th><th>Estado nuevo</th><th>Observaciones</th><th>Datos del cambio</th><th>Dirección IP</th></tr></thead><tbody><tr *ngFor="let a of row.auditoriasDtoList"><td>{{ a.fechaAccion | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ a.accion || 'N/A' }}</td><td>{{ a.usuarioUuid || 'N/A' }}</td><td>{{ a.estado ? 'Eliminado' : 'Activo' }}</td><td>{{ a.estadoAnterior || 'N/A' }}</td><td>{{ a.estadoNuevo || 'N/A' }}</td><td>{{ a.observaciones || 'N/A' }}</td><td><pre class="mb-0 small audit-snapshot">{{ a.datosCambio || 'N/A' }}</pre></td><td>{{ a.direccionIp || 'N/A' }}</td></tr></tbody></table></div><ng-template #noBorderouxAudit><div class="p-3 text-muted">No hay eventos de auditoría disponibles.</div></ng-template></div></div>
+      </div>
+    </ng-container>
+  </div>
+  <div class="modal-footer border-top py-2"><button type="button" class="btn btn-light" [disabled]="isConsulting" (click)="close()">Cerrar</button></div>
+</div>
+
+<div class="modal-content gamq-ruat-consultation" *ngIf="accion === 'consult'">
+  <div class="modal-header border-bottom py-2 px-3"><div class="d-flex align-items-center gap-2"><img src="assets/icons/logos/logo-sm.png" width="42" alt="Logo"><div><h5 class="modal-title mb-0">Consulta RUAT</h5><small class="text-muted">{{ consultation?.length || 0 }} resultado(s) · Reserva {{ row.numeroReserva || 'N/A' }}</small></div></div><button type="button" class="btn-close" aria-label="Cerrar" (click)="close()"></button></div>
+  <div class="modal-body px-3 py-2">
+    <div *ngIf="isConsulting" class="text-center py-4"><span class="spinner-border text-info"></span><div class="text-muted small mt-2">Consultando pago en RUAT…</div></div>
+    <section *ngFor="let item of consultation" class="mb-3">
+      <div class="card border shadow-none mb-2">
+        <div class="card-header bg-light py-2">
+          <h6 class="mb-0 text-primary"><i class="ri-information-line me-1"></i>Liquidación Borderoux · {{ item.reservaDto?.numeroReserva || 'N/A' }}</h6>
+        </div>
+      <div class="card-body py-2">
+        <div class="row g-2">
+        <div class="col-md-6"><small class="text-muted d-block">Complejo</small><strong>{{ item.reservaDto?.campoDeportivoDto?.complejoDto?.nombre || 'N/A' }}</strong></div>
+      <div class="col-md-6"><small class="text-muted d-block">Contribuyente responsable</small><strong>{{ item.reservaDto?.contribuyenteDto?.nombreCompleto || item.reservaDto?.contribuyenteDto?.nombre || 'N/A' }}</strong></div>
+      <div class="col-md-3"><small class="text-muted d-block">Documento</small><strong>{{ item.reservaDto?.contribuyenteDto?.tipoDocumento }} {{ item.reservaDto?.contribuyenteDto?.numeroDocumento || 'N/A' }}</strong></div>
+      <div class="col-md-3"><small class="text-muted d-block">Número de tasa</small><strong>{{ item.reservaDto?.numeroTasa || 'N/A' }}</strong></div>
+      <div class="col-md-3"><small class="text-muted d-block">Estado</small><span class="badge" [ngClass]="getStatusBadgeClass(item.reservaDto?.estadoReserva)">{{ item.reservaDto?.estadoReserva || 'N/A' }}</span></div>
+      <div class="col-md-3"><small class="text-muted d-block">Monto total</small><strong>{{ item.reservaDto?.montoTotal | number:'1.2-2' }} Bs.</strong></div></div></div></div>
+      <div *ngIf="item.pagoData" class="card border border-success shadow-none mb-2">
+        <div class="card-header bg-success-subtle py-2"><h6 class="mb-0 text-success"><i class="ri-money-dollar-circle-line me-1"></i>Información de pago RUAT</h6></div>
+      <div class="card-body py-2">
+        <div class="row g-2">
+        <div class="col-md-4"><small class="text-muted d-block">Fecha de pago</small><strong>{{ item.pagoData.fechaPago || 'N/A' }}</strong></div>
+      <div class="col-md-4"><small class="text-muted d-block">Monto pagado</small><strong>{{ item.pagoData.montoPago || item.pagoData.montoPagado || 0 }} Bs.</strong></div>
+      <div class="col-md-4"><small class="text-muted d-block">Forma de pago</small><strong>{{ item.pagoData.formaPago || 'N/A' }}</strong></div>
+      <div class="col-md-4"><small class="text-muted d-block">Entidad financiera</small><strong>{{ item.pagoData.entidadFinanciera || 'N/A' }}</strong></div>
+      <div class="col-md-4"><small class="text-muted d-block">Folio</small><strong>{{ item.pagoData.folio || 'N/A' }}</strong></div>
+      <div class="col-md-4"><small class="text-muted d-block">Estado del pago</small><strong>{{ item.pagoData.estadoPago || 'PAGADO' }}</strong></div></div></div></div>
+      <div class="alert mb-0" role="status" [ngClass]="'alert-' + (item.type === 'error' ? 'danger' : item.type)"><strong>{{ item.text }}</strong>
+        <div *ngIf="item.detalleLocal" class="small mt-1">Sistema local: {{ item.detalleLocal }}</div></div>
+    </section>
     <p *ngIf="!isConsulting && !consultation?.length" class="text-muted">No hay resultados de consulta disponibles.</p>
   </div>
-
-  <div class="modal-body" *ngIf="accion === 'annularModal'">
-    <p class="text-muted">La tasa se anulará primero en RUAT. El registro local se actualizará solo si RUAT confirma la operación.</p>
-    <form #annulForm="ngForm">
-      <div class="mb-3"><label class="form-label">Motivo *</label><select class="form-select" name="motivo" [(ngModel)]="motivo" required>
-        <option value="">Seleccione un motivo</option><option>A SOLICITUD DEL CONTRIBUYENTE</option><option>NO SE EFECTUO EL PAGO EN EL DIA DE REGISTRO</option><option>REGISTRO DE DATOS INCONSISTENTES</option>
-      </select></div>
-      <div class="mb-3"><label class="form-label">Observación *</label><input class="form-control" name="observation" [(ngModel)]="observation" required minlength="11" placeholder="Mínimo 11 caracteres"></div>
-    </form>
-  </div>
-
-  <div class="modal-footer">
-    <button type="button" class="btn btn-light" [disabled]="isLoading || isConsulting" (click)="close()">Cerrar</button>
-    <button *ngIf="accion === 'annularModal'" type="button" class="btn btn-danger" [disabled]="!motivo || observation.trim().length < 11 || isLoading || !canActivate.includes('ANULAR') || closeAction?.kind !== 'annul'" (click)="annul()">
-      <span *ngIf="isLoading" class="spinner-border spinner-border-sm me-1"></span>{{ isLoading ? 'Procesando…' : 'Anular en RUAT y guardar' }}
-    </button>
-  </div>
+  <div class="modal-footer border-top py-2"><button type="button" class="btn btn-light" [disabled]="isConsulting" (click)="close()">Cerrar</button></div>
 </div>
