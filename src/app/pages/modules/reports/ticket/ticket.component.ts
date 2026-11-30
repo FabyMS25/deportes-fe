@@ -42,6 +42,7 @@ export class TicketComponent implements OnChanges {
   showLoading = false;
   errorMessage: string = '';
   sendingEmail = false;
+  private loadingReservationUuid?: string;
   
   @ViewChild('pdfViewer') pdfViewer!: ElementRef;
 
@@ -75,7 +76,9 @@ export class TicketComponent implements OnChanges {
       this.errorMessage = 'No hay datos de reserva disponibles para generar el ticket.';
       return;
     }
+    if (this.showLoading && this.loadingReservationUuid === this.reservationData.uuid) return;
     this.showLoading = true;
+    this.loadingReservationUuid = this.reservationData.uuid;
     this.errorMessage = '';
     try {
       await this.generatePdfReport(this.reservationData);
@@ -87,7 +90,9 @@ export class TicketComponent implements OnChanges {
 
   private async generatePdfReport(reserva: any) {
     let observable;
-    if (reserva.tipoReserva === 'periodo') {
+    if (reserva.tipoReserva === 'borderoux' || this.bookingType === 'borderoux') {
+      observable = this.reportsService.getTicketBorderoux(reserva.uuid);
+    } else if (reserva.tipoReserva === 'periodo') {
           observable = this.reportsService.getTicketByPeriodo(reserva.uuid);
     } else if (reserva.tipoReserva === 'puntual') {
       switch (reserva.tarifaDto?.tipoCobro) {
@@ -127,8 +132,9 @@ export class TicketComponent implements OnChanges {
         this.showLoading = false;
       },
       error: (error) => {
-        this.errorMessage = 'Error al generar el ticket PDF.';
+        this.errorMessage = error?.error?.message || 'Error al generar el ticket PDF.';
         this.showLoading = false;
+        this.loadingReservationUuid = undefined;
       }
     });
   }
@@ -140,7 +146,9 @@ export class TicketComponent implements OnChanges {
     }
     const filename = `ticket_${this.reservationData.numeroReserva || 'reserva'}.pdf`;
     let observable;
-    if (this.reservationData.tipoReserva === 'periodo') {
+    if (this.reservationData.tipoReserva === 'borderoux' || this.bookingType === 'borderoux') {
+      observable = this.reportsService.getTicketBorderoux(this.reservationData.uuid);
+    } else if (this.reservationData.tipoReserva === 'periodo') {
       observable = this.reportsService.getTicketByPeriodo(this.reservationData.uuid);
     } else if (this.reservationData.tipoReserva === 'puntual' && this.reservationData.uuid) {
       switch (this.reservationData.tarifaDto?.tipoCobro) {
@@ -237,7 +245,7 @@ export class TicketComponent implements OnChanges {
 
       ...scheduleInfo,
 
-      tipo_cobro: this.formatTipoCobro(tarifa?.tipoCobro),
+      tipo_cobro: this.formatTipoCobro(tarifa?.tipoCobro || ''),
       tarifa_descripcion: tarifa?.descripcion || 'Tarifa estándar',
       monto_total: `Bs. ${reserva.montoTotal}`,
       duracion_total: this.getDuracionTotal(reserva),

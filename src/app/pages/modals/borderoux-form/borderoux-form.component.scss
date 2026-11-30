@@ -14,3 +14,18 @@
 .table input.form-control-sm {
   min-width: 80px;
 }
+
+.borderoux-registration-page {
+  overflow: hidden;
+}
+
+.borderoux-registration-page .card-body {
+  max-height: none;
+  overflow: visible;
+}
+
+@media (max-width: 767.98px) {
+  .borderoux-registration-page .table-responsive {
+    max-height: 55vh;
+  }
+}

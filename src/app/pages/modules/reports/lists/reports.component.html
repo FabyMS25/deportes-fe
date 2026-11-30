@@ -27,7 +27,7 @@
                             </div>
                             
                             <!-- Cancha Field (only for puntual and recurrente) -->
-                            <div class="col-xxl-2 col-sm-4" *ngIf="this.reportType !== 'mensual'">
+                            <div class="col-xxl-2 col-sm-4" *ngIf="this.reportType !== 'mensual' && this.reportType !== 'borderoux'">
                                 <div>
                                     <select class="form-control" name="cancha" [(ngModel)]="cancha">
                                         <option value="TODO">Todos los complejos</option>
@@ -39,7 +39,7 @@
                             </div>
                             
                             <!-- Payment Type Field (only for puntual and recurrente) -->
-                            <div class="col-xxl-2 col-sm-4" *ngIf="this.reportType !== 'mensual'">
+                            <div class="col-xxl-2 col-sm-4" *ngIf="this.reportType !== 'mensual' && this.reportType !== 'borderoux'">
                                 <div>
                                     <select class="form-control" name="paymentType" [(ngModel)]="paymentType">
                                         <option [value]="'TODO'">Todo los Tipos de Cobro</option>
@@ -48,6 +48,24 @@
                                         </option>
                                     </select>
                                 </div>
+                            </div>
+
+                            <div class="col-xxl-2 col-sm-4" *ngIf="this.reportType === 'borderoux'">
+                                <select class="form-control" name="borderouxComplejo" [(ngModel)]="cancha">
+                                    <option value="TODO">Todos los complejos</option>
+                                    <option *ngFor="let complejo of complejosList" [value]="complejo.nombre">
+                                        {{complejo.nombre}}
+                                    </option>
+                                </select>
+                            </div>
+
+                            <div class="col-xxl-2 col-sm-4" *ngIf="this.reportType === 'borderoux'">
+                                <select class="form-control" name="borderouxOrganizacion" [(ngModel)]="escuelita">
+                                    <option value="TODO">Todas las organizaciones</option>
+                                    <option *ngFor="let option of organizationsList" [value]="option.nombre">
+                                        {{option.nombre}}
+                                    </option>
+                                </select>
                             </div>
                             
 <!-- Vista del reporte mensual -->
@@ -193,10 +211,11 @@
                             | <strong>Fecha aplicada:</strong> {{ getDateRangeLabel() }}
                             <span *ngIf="this.reportType !== 'mensual'">| <strong>Complejo:</strong> {{ getCanchaLabel(cancha) }}</span>
                             <span *ngIf="this.reportType === 'mensual'">| <strong>Escuela:</strong> {{ getSchoolLabel(escuelita) }}</span>
+                            <span *ngIf="this.reportType === 'borderoux'">| <strong>Organización:</strong> {{ getOrganizationLabel(escuelita) }}</span>
                             <span *ngIf="this.reportType === 'mensual' && estudiante !== 'TODO'">| <strong>Estudiante:</strong> {{ getStudentLabel(estudiante) }}</span>
                             <span *ngIf="this.reportType === 'mensual' && matricula">| <strong>Matrícula:</strong> {{ matricula }}</span>
                             | <strong>Estado:</strong> {{ getStatusLabel(status) }}
-                            <span *ngIf="this.reportType !== 'mensual'">| <strong>Tipo de Cobro:</strong> {{ getPaymentTypeLabel(paymentType) }}</span>
+                            <span *ngIf="this.reportType !== 'mensual' && this.reportType !== 'borderoux'">| <strong>Tipo de Cobro:</strong> {{ getPaymentTypeLabel(paymentType) }}</span>
                         </div>
                     </div>
                 </div>

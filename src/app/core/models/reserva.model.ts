@@ -5,7 +5,7 @@ import { Contribuyente } from "./contribuyente.model";
 import { Organizacion } from "./organizacion.model";
 import { ReservaAuditoria } from "./reservaAuditoria.model";
 import { ReservaPeriodo } from "./reservaPeriodo.model";
-import { ReservaBorderouxActividad } from "./reservaBorderoux.model";
+import { ReservaBorderoux } from "./reservaBorderoux.model";
 import { ReservaPuntual } from "./reservaPuntual.model";
 import { ReservaRecurrente } from "./reservaRecurrente.model";
 import { ReservaTarifaDetalle } from "./reservaTarifaDetalle.model";
@@ -40,14 +40,14 @@ export interface Reserva{
   esReservaGratuita: boolean;
   motivoGratuidad?: string; // 'ESCUELA_MUNICIPAL', 'ORGANIZACION', 'EVENTO_ESPECIAL'
 
-  tarifaDto: Tarifa;
-  campoDeportivoDto:CampoDeportivo;
+  tarifaDto?: Tarifa;
+  campoDeportivoDto?: CampoDeportivo;
   contribuyenteDto:Contribuyente;
   organizacionDto?:Organizacion;
   reservaPuntualDto?:ReservaPuntual;
   reservaRecurrenteDto?:ReservaRecurrente;  
   reservasPeriodoDtoList?: ReservaPeriodo[];
-  borderouxActividadesDtoList?: ReservaBorderouxActividad[];
+  reservasBorderouxDtoList?: ReservaBorderoux[];
 
   pagosDtoList?:Pago[];
   auditoriasDtoList?: ReservaAuditoria[];

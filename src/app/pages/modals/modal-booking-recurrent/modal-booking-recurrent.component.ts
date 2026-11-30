@@ -476,8 +476,8 @@ export class BookingRecurrentModalComponent implements OnInit, AfterViewInit {
         codigoContribuyente: reservaData.contribuyenteDto.codigoContribuyente,
         datosConcepto: [{
           numero: '1',
-          codigoClasificador: reservaData.tarifaDto.clasificadorRuatDto.codigo,
-          tipoArancel: reservaData.tarifaDto.clasificadorRuatDto.tipoArancel || 'DI',
+          codigoClasificador: reservaData.tarifaDto?.clasificadorRuatDto?.codigo || '',
+          tipoArancel: reservaData.tarifaDto?.clasificadorRuatDto?.tipoArancel || 'DI',
           monto: Number(reservaData.montoTotal).toFixed(2)
         }],
         observacion: reservaData.reservaRecurrenteDto?.observaciones || 'Reserva Recurrente de Cancha Deportiva GAMQ'

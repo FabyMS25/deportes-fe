@@ -1,20 +1,27 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, Optional } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
+import { NgbActiveModal, NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { firstValueFrom } from 'rxjs';
+import { Router } from '@angular/router';
 import Swal from 'sweetalert2';
 
 import { AuthenticationService } from 'src/app/core/services/auth.service';
 import { ReservaBorderouxService } from 'src/app/core/services/api/reserva-borderoux.service';
+import { OrganizacionService } from 'src/app/core/services/api/organizacion.service';
+import { FacilitiesService } from 'src/app/core/services/api/facilities.service';
+import { CategoriasService } from 'src/app/core/services/api/categorias.service';
 import { RuatRequestsService } from 'src/app/core/services/ruatRequest.service';
+import { ClaveConfiguracion } from 'src/app/core/constants/Configurations';
 import { Organizacion } from 'src/app/core/models/organizacion.model';
-import { CampoDeportivo } from 'src/app/core/models/campoDeportivo.model';
+import { ComplejoDeportivo } from 'src/app/core/models/complejoDeportivo.model';
 import { Categoria } from 'src/app/core/models/categoria.model';
 import { ClasificadorRuat } from 'src/app/core/models/clasificadorRuat.model';
 import { Contribuyente } from 'src/app/core/models/contribuyente.model';
-import { BorderouxPorcentajePreset, ReservaBorderoux } from 'src/app/core/models/reservaBorderoux.model';
+import { ReservaBorderoux } from 'src/app/core/models/reservaBorderoux.model';
+import { Reserva } from 'src/app/core/models/reserva.model';
 import { EstadoReserva, EstadoValidacion } from 'src/app/core/constants/Estados';
+import { TicketComponent } from 'src/app/pages/modules/reports/ticket/ticket.component';
 
 interface TalonarioForm {
   serieTalonario: string;
@@ -26,11 +33,14 @@ interface TalonarioForm {
 
 interface ActividadForm {
   fechaActividad: string;
-  campoUuid: string;
+  complejoUuid: string;
+  complejoNombre?: string;
   categoriaUuid: string;
   observaciones: string;
   talonarios: TalonarioForm[];
 }
+
+type TalonarioField = 'precioBoleta' | 'numeroInicial' | 'numeroFinal' | 'cantidadAnuladas';
 
 @Component({
   selector: 'app-borderoux-form',
@@ -40,15 +50,19 @@ interface ActividadForm {
   styleUrls: ['./borderoux-form.component.scss']
 })
 export class BorderouxFormComponent implements OnInit {
-  @Input() mode: 'create' | 'view' = 'create';
-  @Input() reserva?: ReservaBorderoux;
+  @Input() row?: Reserva;
+  @Input() accion = 'show';
+  @Input() selectedRows: Reserva[] = [];
+  @Input() canActivate: string[] = [];
   @Input() escuelasList: Organizacion[] = [];
-  @Input() camposList: CampoDeportivo[] = [];
+  @Input() complejosList: ComplejoDeportivo[] = [];
   @Input() categoriasList: Categoria[] = [];
-  @Input() presets: BorderouxPorcentajePreset[] = [];
+  @Input() presets: { etiqueta: string; tipoOrganizacion?: string; porcentaje: number }[] = [];
   @Input() contribuyente?: Contribuyente;
 
   isLoading = false;
+  isLoadingCatalogs = false;
+  porcentajeTouched = false;
   organizacionUuid = '';
   responsableUuid = '';
   porcentaje: number | null = null;
@@ -56,23 +70,46 @@ export class BorderouxFormComponent implements OnInit {
   private clasificadorBorderoux?: ClasificadorRuat;
 
   constructor(
-    public activeModal: NgbActiveModal,
+    @Optional() public activeModal: NgbActiveModal | null,
+    private modalService: NgbModal,
     private authService: AuthenticationService,
     private reservaBorderouxService: ReservaBorderouxService,
-    private ruatService: RuatRequestsService
+    private ruatService: RuatRequestsService,
+    private organizacionesService: OrganizacionService,
+    private facilitiesService: FacilitiesService,
+    private categoriasService: CategoriasService,
+    private router: Router
   ) {}
 
   ngOnInit(): void {
-    if (this.mode === 'view') {
+    if (this.row) {
       this.cargarDesdeReserva();
       return;
+    }
+
+    if (this.esPagina) {
+      this.isLoadingCatalogs = true;
+      if (!this.authService.hasPermission('/reservations/borderoux').includes('CREAR')) {
+        void Swal.fire({
+          title: 'Funcionalidad deshabilitada',
+          text: 'El registro de liquidaciones Borderoux no está habilitado para su usuario.',
+          icon: 'warning',
+          confirmButtonColor: '#299cdb'
+        }).then(() => this.cancel());
+        return;
+      }
+      if (this.esContribuyente) {
+        this.contribuyente = this.authService.currentUser();
+      }
+      this.loadPresets();
+      void this.loadCatalogs();
     }
 
     this.actividades = [this.nuevaActividad()];
     if (this.esContribuyente) {
       this.responsableUuid = this.contribuyente?.uuid || '';
     }
-    if (this.escuelasList.length === 1) {
+    if (!this.esPagina && this.escuelasList.length === 1) {
       this.onOrganizacionChange(this.escuelasList[0].uuid || '');
     }
   }
@@ -82,7 +119,11 @@ export class BorderouxFormComponent implements OnInit {
   }
 
   get soloLectura(): boolean {
-    return this.mode === 'view';
+    return !!this.row;
+  }
+
+  get esPagina(): boolean {
+    return !this.activeModal;
   }
 
   get organizacionSeleccionada(): Organizacion | undefined {
@@ -91,7 +132,7 @@ export class BorderouxFormComponent implements OnInit {
 
   get responsableNombre(): string {
     if (this.soloLectura) {
-      const contribuyente = this.reserva?.contribuyenteDto;
+      const contribuyente = this.row?.contribuyenteDto;
       return String(contribuyente?.nombreCompleto || contribuyente?.nombre || '-');
     }
     const responsable = this.representantesDisponibles.find(rep => rep.uuid === this.responsableUuid);
@@ -119,7 +160,7 @@ export class BorderouxFormComponent implements OnInit {
     return !this.esContribuyente;
   }
 
-  get porcentajesDisponibles(): BorderouxPorcentajePreset[] {
+  get porcentajesDisponibles(): { etiqueta: string; tipoOrganizacion?: string; porcentaje: number }[] {
     if (!this.esContribuyente) return this.presets;
     const tipo = this.organizacionSeleccionada?.tipoOrganizacion;
     return this.presets.filter(preset => !preset.tipoOrganizacion || preset.tipoOrganizacion === tipo);
@@ -144,17 +185,25 @@ export class BorderouxFormComponent implements OnInit {
     }
   }
 
-  seleccionarPorcentaje(preset: BorderouxPorcentajePreset): void {
+  seleccionarPorcentaje(preset: { etiqueta: string; tipoOrganizacion?: string; porcentaje: number }): void {
     if (this.soloLectura) return;
-    this.porcentaje = Number(preset.porcentaje);
+    this.porcentaje = this.redondear(Number(preset.porcentaje));
+    this.porcentajeTouched = true;
+  }
+
+  onPorcentajeBlur(): void {
+    if (this.porcentaje !== null && Number.isFinite(Number(this.porcentaje))) {
+      this.porcentaje = this.redondear(Number(this.porcentaje));
+    }
+    this.porcentajeTouched = true;
   }
 
   nuevaActividad(): ActividadForm {
     return {
       fechaActividad: '',
-      campoUuid: '',
+      complejoUuid: '',
       categoriaUuid: '',
-      observaciones: '',
+      observaciones: 'REGISTRO BORDEROUX',
       talonarios: [this.nuevoTalonario()]
     };
   }
@@ -207,11 +256,11 @@ export class BorderouxFormComponent implements OnInit {
   totalBoletas(talonario: TalonarioForm): number {
     const precio = Number(talonario.precioBoleta);
     if (!Number.isFinite(precio) || precio < 0) return 0;
-    return this.redondear(precio * this.cantidadVendida(talonario));
+    return this.redondear(this.redondear(precio) * this.cantidadVendida(talonario));
   }
 
   montoBorderoux(talonario: TalonarioForm): number {
-    const porcentaje = Number(this.porcentaje);
+    const porcentaje = this.porcentaje === null ? NaN : this.redondear(Number(this.porcentaje));
     if (!Number.isFinite(porcentaje) || porcentaje <= 0) return 0;
     return this.redondear(this.totalBoletas(talonario) * porcentaje / 100);
   }
@@ -242,17 +291,129 @@ export class BorderouxFormComponent implements OnInit {
   }
 
   get puedeGuardar(): boolean {
-    return !this.soloLectura && this.validar() === null;
+    return !this.soloLectura && this.validationErrors.length === 0;
+  }
+
+  get porcentajeError(): string | null {
+    const porcentaje = Number(this.porcentaje);
+    if (!Number.isFinite(porcentaje) || porcentaje <= 0 || porcentaje > 100) {
+      return 'Ingrese un porcentaje mayor a 0 y menor o igual a 100.';
+    }
+    if (this.esContribuyente &&
+        !this.porcentajesDisponibles.some(item => Number(item.porcentaje) === porcentaje)) {
+      return 'Seleccione uno de los porcentajes habilitados para esta organización.';
+    }
+    return null;
+  }
+
+  get validationErrors(): string[] {
+    const errors: string[] = [];
+    if (!this.organizacionUuid) {
+      errors.push('Seleccione la organización de la liquidación.');
+    }
+    if (!this.responsableUuid && this.organizacionUuid && !this.representantesDisponibles.length) {
+      errors.push('La organización seleccionada no tiene representantes registrados. Registre uno antes de continuar.');
+    } else if (!this.responsableUuid) {
+      errors.push('Seleccione el contribuyente responsable.');
+    }
+    const porcentaje = Number(this.porcentaje);
+    if (!Number.isFinite(porcentaje) || porcentaje <= 0 || porcentaje > 100) {
+      errors.push('Ingrese un porcentaje Borderoux mayor a 0 y menor o igual a 100.');
+    } else if (this.esContribuyente &&
+        !this.porcentajesDisponibles.some(item => Number(item.porcentaje) === porcentaje)) {
+      errors.push('Seleccione un porcentaje Borderoux habilitado para la organización.');
+    }
+    if (!this.actividades.length) {
+      errors.push('Agregue al menos una actividad.');
+    }
+
+    this.actividades.forEach((actividad, activityIndex) => {
+      const activityNumber = activityIndex + 1;
+      if (!actividad.fechaActividad) {
+        errors.push(`Actividad ${activityNumber}: ingrese la fecha.`);
+      }
+      if (!actividad.complejoUuid) {
+        errors.push(`Actividad ${activityNumber}: seleccione el complejo deportivo.`);
+      }
+      if (!actividad.talonarios.length) {
+        errors.push(`Actividad ${activityNumber}: agregue al menos un talonario.`);
+      }
+      actividad.talonarios.forEach((talonario, ticketIndex) => {
+        const ticketNumber = ticketIndex + 1;
+        const ticketErrors = this.getTalonarioErrors(talonario);
+        ticketErrors.forEach(error =>
+          errors.push(`Actividad ${activityNumber}, talonario ${ticketNumber}: ${error}`)
+        );
+      });
+    });
+
+    if (!errors.length && !(this.totalLiquidacion > 0)) {
+      errors.push('El monto total a liquidar debe ser mayor a cero.');
+    }
+    return errors;
+  }
+
+  getTalonarioFieldError(talonario: TalonarioForm, field: TalonarioField): string | null {
+    switch (field) {
+      case 'precioBoleta': {
+        const precio = Number(talonario.precioBoleta);
+        if (talonario.precioBoleta === null || talonario.precioBoleta === undefined || !Number.isFinite(precio)) {
+          return 'Ingrese el precio por boleta.';
+        }
+        return precio < 0 ? 'El precio no puede ser negativo.' : null;
+      }
+      case 'numeroInicial': {
+        const inicial = Number(talonario.numeroInicial);
+        if (talonario.numeroInicial === null || talonario.numeroInicial === undefined || !Number.isFinite(inicial)) {
+          return 'Ingrese el número inicial.';
+        }
+        return !Number.isInteger(inicial) || inicial < 0
+          ? 'Use un número entero igual o mayor a cero.'
+          : null;
+      }
+      case 'numeroFinal': {
+        const final = Number(talonario.numeroFinal);
+        if (talonario.numeroFinal === null || talonario.numeroFinal === undefined || !Number.isFinite(final)) {
+          return 'Ingrese el número final.';
+        }
+        if (!Number.isInteger(final) || final < 0) {
+          return 'Use un número entero igual o mayor a cero.';
+        }
+        const inicial = Number(talonario.numeroInicial);
+        return Number.isInteger(inicial) && final < inicial
+          ? 'El número final no puede ser menor que el inicial.'
+          : null;
+      }
+      case 'cantidadAnuladas': {
+        const anuladas = Number(talonario.cantidadAnuladas);
+        if (talonario.cantidadAnuladas === null || talonario.cantidadAnuladas === undefined ||
+            !Number.isFinite(anuladas)) {
+          return 'Ingrese la cantidad de boletas anuladas.';
+        }
+        if (!Number.isInteger(anuladas) || anuladas < 0) {
+          return 'Use un número entero igual o mayor a cero.';
+        }
+        return anuladas > this.cantidad(talonario)
+          ? 'No puede superar la cantidad de boletas del rango.'
+          : null;
+      }
+    }
+  }
+
+  private getTalonarioErrors(talonario: TalonarioForm): string[] {
+    return (['precioBoleta', 'numeroInicial', 'numeroFinal', 'cantidadAnuladas'] as const)
+      .map(field => this.getTalonarioFieldError(talonario, field))
+      .filter((error): error is string => error !== null);
   }
 
   async guardar(): Promise<void> {
     if (this.soloLectura || this.isLoading) return;
 
-    const error = this.validar();
-    if (error) {
+    const errors = this.validationErrors;
+    if (errors.length) {
       Swal.fire({
         title: 'Revise la liquidación',
-        text: error,
+        text: errors.join('\n'),
         icon: 'warning',
         confirmButtonColor: '#299cdb'
       });
@@ -268,6 +429,7 @@ export class BorderouxFormComponent implements OnInit {
       const reserva = await this.saveReserva(
         this.construirPayload(numeroTasa, clasificador.uuid)
       );
+      this.clearIssuedTasa();
 
       this.isLoading = false;
       await Swal.fire({
@@ -275,9 +437,25 @@ export class BorderouxFormComponent implements OnInit {
         html: `Número de reserva: <strong>${reserva?.numeroReserva || ''}</strong><br>
                Monto a liquidar: <strong>${this.formatearMonto(this.totalLiquidacion)} Bs.</strong>`,
         icon: 'success',
+        confirmButtonText: this.authService.hasPermission('/reservations/borderoux').includes('GENERAR TICKET')
+          ? 'Ver boleta' : 'Continuar',
         confirmButtonColor: '#299cdb'
       });
-      this.activeModal.close(reserva);
+      if (this.authService.hasPermission('/reservations/borderoux').includes('GENERAR TICKET')) {
+        const ticketModal = this.modalService.open(TicketComponent, {
+          size: 'lg', windowClass: 'ticket-modal', backdrop: 'static'
+        });
+        ticketModal.componentInstance.bookingType = 'borderoux';
+        ticketModal.componentInstance.reservationData = reserva;
+        ticketModal.componentInstance.showAsModal = true;
+        ticketModal.componentInstance.autoLoad = true;
+        void ticketModal.result.then(
+          () => this.finishAfterRegistration(reserva),
+          () => this.finishAfterRegistration(reserva)
+        );
+      } else {
+        this.finishAfterRegistration(reserva);
+      }
     } catch (error: any) {
       this.isLoading = false;
       Swal.fire({
@@ -289,6 +467,11 @@ export class BorderouxFormComponent implements OnInit {
     }
   }
 
+  private finishAfterRegistration(reserva: Reserva): void {
+    if (this.activeModal) this.activeModal.close(reserva);
+    else void this.router.navigate(['/reservations/borderoux']);
+  }
+
   formatearMonto(valor: number | null | undefined): string {
     return new Intl.NumberFormat('es-BO', {
       minimumFractionDigits: 2,
@@ -296,83 +479,118 @@ export class BorderouxFormComponent implements OnInit {
     }).format(Number(valor) || 0);
   }
 
-  private validar(): string | null {
-    if (!this.organizacionUuid) {
-      return 'Seleccione la organización a la que corresponde la liquidación.';
+  cancel(): void {
+    if (this.isLoading) return;
+    if (this.activeModal) {
+      this.activeModal.dismiss();
+    } else {
+      void this.router.navigate(['/reservations/borderoux']);
     }
-    if (!this.responsableUuid) {
-      return 'Seleccione el contribuyente responsable de la liquidación.';
-    }
-    const porcentaje = Number(this.porcentaje);
-    if (!Number.isFinite(porcentaje) || porcentaje <= 0 || porcentaje > 100) {
-      return 'El porcentaje Borderoux debe ser mayor a 0 y menor o igual a 100.';
-    }
-    if (this.esContribuyente && !this.porcentajesDisponibles.some(item => Number(item.porcentaje) === porcentaje)) {
-      return 'Seleccione uno de los porcentajes Borderoux habilitados para su organización.';
-    }
-    if (!this.actividades.length) {
-      return 'Registre al menos una actividad.';
-    }
-
-    for (let i = 0; i < this.actividades.length; i++) {
-      const actividad = this.actividades[i];
-      if (!actividad.fechaActividad) {
-        return `La actividad ${i + 1} requiere una fecha.`;
-      }
-      if (!actividad.campoUuid) {
-        return `La actividad ${i + 1} requiere un campo deportivo.`;
-      }
-      if (!actividad.talonarios.length) {
-        return `La actividad ${i + 1} requiere al menos un talonario.`;
-      }
-      for (let j = 0; j < actividad.talonarios.length; j++) {
-        const talonario = actividad.talonarios[j];
-        const precio = Number(talonario.precioBoleta);
-        const inicial = Number(talonario.numeroInicial);
-        const final = Number(talonario.numeroFinal);
-        const anuladas = Number(talonario.cantidadAnuladas);
-        if (!Number.isFinite(precio) || talonario.precioBoleta === null || precio < 0) {
-          return `El precio de boleta del talonario ${j + 1} de la actividad ${i + 1} es requerido y no puede ser negativo.`;
-        }
-        if (!Number.isFinite(inicial) || talonario.numeroInicial === null || inicial < 0
-            || !Number.isFinite(final) || talonario.numeroFinal === null || final < 0) {
-          return `El rango del talonario ${j + 1} de la actividad ${i + 1} es requerido.`;
-        }
-        if (!Number.isInteger(anuladas) || talonario.cantidadAnuladas === null || anuladas < 0) {
-          return `Las boletas anuladas del talonario ${j + 1} de la actividad ${i + 1} deben ser un entero igual o mayor a cero.`;
-        }
-        if (anuladas > this.cantidad(talonario)) {
-          return `Las boletas anuladas del talonario ${j + 1} de la actividad ${i + 1} no pueden superar el rango declarado.`;
-        }
-        if (final < inicial) {
-          return `El número final del talonario ${j + 1} de la actividad ${i + 1} no puede ser menor al inicial.`;
-        }
-      }
-    }
-    return null;
   }
 
-  private construirPayload(numeroTasa: string, clasificadorRuatId?: string): ReservaBorderoux {
+  private async loadCatalogs(): Promise<void> {
+    try {
+      const [organizationsData, complexesData] = await Promise.all([
+        firstValueFrom(this.organizacionesService.getAll()),
+        firstValueFrom(this.facilitiesService.getAll())
+      ]);
+      const organizations: Organizacion[] = organizationsData || [];
+      this.escuelasList = this.esContribuyente
+        ? organizations.filter(organization => this.puedeRepresentar(organization))
+        : organizations;
+      this.complejosList = complexesData || [];
+    } catch (error: any) {
+      this.showLoadError(error, 'No se pudieron cargar las organizaciones y complejos deportivos.');
+    }
+
+    {
+      try {
+        const categories = await firstValueFrom(this.categoriasService.getForBorderoux());
+        this.categoriasList = categories.filter(categoria => categoria.activo !== false);
+      } catch (error: any) {
+        this.showLoadError(error, 'No se pudieron cargar las categorías deportivas.');
+      }
+    }
+    this.isLoadingCatalogs = false;
+
+    if (this.escuelasList.length === 1) {
+      this.onOrganizacionChange(this.escuelasList[0].uuid || '');
+    }
+  }
+
+  private loadPresets(): void {
+    const raw = this.authService.getAllConfigs()?.[ClaveConfiguracion.BORDEROUX_PORCENTAJES]?.valorJson as unknown;
+    if (!raw) return;
+    try {
+      const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      if (!Array.isArray(parsed)) return;
+      this.presets = parsed
+        .filter(item => item && item.porcentaje !== null && item.porcentaje !== undefined)
+        .map(item => ({
+          etiqueta: String(item.etiqueta || 'Porcentaje'),
+          tipoOrganizacion: item.tipoOrganizacion,
+          porcentaje: this.redondear(Number(item.porcentaje))
+        }));
+    } catch {
+      this.presets = [];
+    }
+  }
+
+  private puedeRepresentar(organizacion: Organizacion): boolean {
+    const uuid = this.contribuyente?.uuid;
+    if (!uuid) return false;
+    if (organizacion.representantesDto?.some(rep => rep.contribuyenteDto?.uuid === uuid)) {
+      return true;
+    }
+    return (this.contribuyente?.organizacionesRepresentadas || [])
+      .some(representada => representada.uuid === organizacion.uuid);
+  }
+
+  private showLoadError(error: any, defaultMessage: string): void {
+    void Swal.fire({
+      title: 'No se pudieron cargar los datos del formulario',
+      text: error?.error?.message || error?.message || defaultMessage,
+      icon: 'error',
+      confirmButtonColor: '#299cdb'
+    });
+  }
+
+  private construirPayload(numeroTasa: string, clasificadorRuatId?: string): Partial<Reserva> {
+    const organizacion = this.organizacionSeleccionada;
+    const responsable = this.responsableSeleccionado;
+    if (!organizacion?.uuid || !responsable?.uuid) {
+      throw new Error('Seleccione una organización y un contribuyente responsable.');
+    }
+
     return {
       estadoValidacion: EstadoValidacion.APROBADA,
       estadoReserva: EstadoReserva.PENDIENTE,
+      tipoReserva: 'borderoux',
+      fechaReserva: new Date(),
+      cancelacionAutomatica: false,
+      esReservaGratuita: false,
       numeroTasa,
-      clasificadorRuatId: clasificadorRuatId || null,
+      clasificadorRuatId: clasificadorRuatId || '',
       montoTotal: this.totalLiquidacion,
-      organizacionDto: { uuid: this.organizacionUuid },
-      contribuyenteDto: { uuid: this.responsableUuid },
-      borderouxActividadesDtoList: this.actividades.map(actividad => ({
+      organizacionDto: organizacion,
+      contribuyenteDto: responsable,
+      reservasBorderouxDtoList: this.actividades.map(actividad => ({
         fechaActividad: actividad.fechaActividad,
-        porcentajeAplicado: Number(this.porcentaje),
+        porcentajeAplicado: this.redondear(Number(this.porcentaje)),
+        subtotal: this.subtotalActividad(actividad),
         categoriaDeportivaDto: actividad.categoriaUuid ? { uuid: actividad.categoriaUuid } : null,
         observaciones: actividad.observaciones?.trim() || null,
-        campoDeportivoDto: { uuid: actividad.campoUuid },
+        complejoDto: { uuid: actividad.complejoUuid },
         talonariosDtoList: actividad.talonarios.map(talonario => ({
-          precioBoleta: Number(talonario.precioBoleta),
+          precioBoleta: this.redondear(Number(talonario.precioBoleta)),
           numeroInicial: Number(talonario.numeroInicial),
           numeroFinal: Number(talonario.numeroFinal),
           serieTalonario: talonario.serieTalonario?.trim() || null,
-          cantidadAnuladas: Number(talonario.cantidadAnuladas)
+          cantidad: this.cantidad(talonario),
+          cantidadAnuladas: Number(talonario.cantidadAnuladas),
+          cantidadVendida: this.cantidadVendida(talonario),
+          totalBoletas: this.totalBoletas(talonario),
+          montoBorderoux: this.montoBorderoux(talonario)
         }))
       }))
     };
@@ -407,6 +625,11 @@ export class BorderouxFormComponent implements OnInit {
 
   private createTasaInRuat(clasificador: ClasificadorRuat): Promise<string> {
     return new Promise((resolve, reject) => {
+      const tasaExistente = this.getIssuedTasa();
+      if (tasaExistente) {
+        resolve(tasaExistente);
+        return;
+      }
       const responsable = this.responsableSeleccionado;
 
       if (!responsable?.codigoContribuyente) {
@@ -425,17 +648,17 @@ export class BorderouxFormComponent implements OnInit {
         return;
       }
 
-      const observacion =
-        `Liquidación Borderoux ${this.organizacionSeleccionada?.nombre || ''}`.trim();
-
-      this.ruatService.createTasa({
+      const ruatData = {
+        codigoContribuyente: responsable.codigoContribuyente.trim(),
         datosConcepto: [{
           codigoClasificador: clasificador.codigo,
           tipoArancel: clasificador.tipoArancel,
           monto: monto.toFixed(2)
         }],
-        observacion
-      }, responsable.codigoContribuyente.trim()).subscribe({
+        observacion: this.obtenerObservacionRuat()
+      };
+
+      this.ruatService.createTasa(ruatData, ruatData.codigoContribuyente).subscribe({
         next: (response: any) => {
           const datos = this.ruatService.getResponseData(response);
           if (!this.ruatService.canContinue(response) || !datos?.numeroTasa) {
@@ -444,7 +667,9 @@ export class BorderouxFormComponent implements OnInit {
             ));
             return;
           }
-          resolve(String(datos.numeroTasa));
+          const numeroTasa = String(datos.numeroTasa);
+          this.rememberIssuedTasa(numeroTasa);
+          resolve(numeroTasa);
         },
         error: (error) => {
           reject(new Error(
@@ -455,7 +680,16 @@ export class BorderouxFormComponent implements OnInit {
     });
   }
 
-  private saveReserva(payload: ReservaBorderoux): Promise<ReservaBorderoux> {
+  private obtenerObservacionRuat(): string {
+    const observaciones = [...new Set(this.actividades
+      .map(actividad => actividad.observaciones.trim())
+      .filter(observacion => observacion && observacion !== 'REGISTRO BORDEROUX'))];
+    return observaciones.length
+      ? observaciones.join(' | ')
+      : 'REGISTRO BORDEROUX';
+  }
+
+  private saveReserva(payload: Partial<Reserva>): Promise<Reserva> {
     return new Promise((resolve, reject) => {
       this.reservaBorderouxService.create(payload).subscribe({
         next: (reserva) => resolve(reserva),
@@ -469,14 +703,52 @@ export class BorderouxFormComponent implements OnInit {
     });
   }
 
+  /** Keeps a received RUAT tasa for a failed local save. Retrying the exact
+   * liquidation therefore persists the same tasa rather than charging twice. */
+  private issuedTasaStorageKey(): string {
+    const actividades = this.actividades.map(actividad => ({
+      fecha: actividad.fechaActividad,
+      complejo: actividad.complejoUuid,
+      categoria: actividad.categoriaUuid,
+      talonarios: actividad.talonarios.map(talonario => [
+        talonario.serieTalonario?.trim() || '', talonario.numeroInicial,
+        talonario.numeroFinal, talonario.cantidadAnuladas,
+        talonario.precioBoleta === null ? null : this.redondear(Number(talonario.precioBoleta))
+      ])
+    }));
+    return `borderoux-tasa:${JSON.stringify({
+      organizacion: this.organizacionUuid,
+      responsable: this.responsableUuid,
+      porcentaje: this.porcentaje === null ? null : this.redondear(Number(this.porcentaje)),
+      actividades
+    })}`;
+  }
+
+  private getIssuedTasa(): string | null {
+    try { return localStorage.getItem(this.issuedTasaStorageKey()); } catch { return null; }
+  }
+
+  private rememberIssuedTasa(numeroTasa: string): void {
+    try { localStorage.setItem(this.issuedTasaStorageKey(), numeroTasa); } catch { /* storage is optional */ }
+  }
+
+  private clearIssuedTasa(): void {
+    try { localStorage.removeItem(this.issuedTasaStorageKey()); } catch { /* storage is optional */ }
+  }
+
   private cargarDesdeReserva(): void {
-    const reserva = this.reserva;
+    const reserva = this.row;
     this.organizacionUuid = reserva?.organizacionDto?.uuid || '';
     this.responsableUuid = reserva?.contribuyenteDto?.uuid || '';
-    this.porcentaje = reserva?.borderouxActividadesDtoList?.[0]?.porcentajeAplicado ?? null;
-    this.actividades = (reserva?.borderouxActividadesDtoList || []).map(actividad => ({
+    this.porcentaje = reserva?.reservasBorderouxDtoList?.[0]?.porcentajeAplicado ?? null;
+    this.actividades = (reserva?.reservasBorderouxDtoList || []).map(actividad => ({
       fechaActividad: this.normalizarFecha(actividad.fechaActividad),
-      campoUuid: actividad.campoDeportivoDto?.uuid || '',
+      complejoUuid: actividad.complejoDto?.uuid
+        || actividad.campoDeportivoDto?.complejoDto?.uuid
+        || '',
+      complejoNombre: actividad.complejoDto?.nombre
+        || actividad.campoDeportivoDto?.complejoDto?.nombre
+        || actividad.campoDeportivoDto?.nombre,
       categoriaUuid: actividad.categoriaDeportivaDto?.uuid || '',
       observaciones: actividad.observaciones || '',
       talonarios: (actividad.talonariosDtoList || []).map(talonario => ({

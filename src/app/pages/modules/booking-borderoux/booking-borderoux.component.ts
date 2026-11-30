@@ -1,4 +1,5 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { NgbModal, NgbNavChangeEvent } from '@ng-bootstrap/ng-bootstrap';
 import Swal from 'sweetalert2';
@@ -7,19 +8,20 @@ import { AuthenticationService } from 'src/app/core/services/auth.service';
 import { PaginationService } from 'src/app/core/services/pagination.service';
 import { ReservaBorderouxFilters, ReservaBorderouxService } from 'src/app/core/services/api/reserva-borderoux.service';
 import { OrganizacionService } from 'src/app/core/services/api/organizacion.service';
-import { SportsFieldsService } from 'src/app/core/services/api/sports-fields.service';
+import { FacilitiesService } from 'src/app/core/services/api/facilities.service';
 import { CategoriasService } from 'src/app/core/services/api/categorias.service';
 import { ClaveConfiguracion } from 'src/app/core/constants/Configurations';
-import { EstadoReserva, StatusUtils } from 'src/app/core/constants/Estados';
+import { EstadoReserva, EstadoUsuario, StatusUtils } from 'src/app/core/constants/Estados';
 import { Contribuyente } from 'src/app/core/models/contribuyente.model';
 import { Organizacion } from 'src/app/core/models/organizacion.model';
-import { CampoDeportivo } from 'src/app/core/models/campoDeportivo.model';
+import { ComplejoDeportivo } from 'src/app/core/models/complejoDeportivo.model';
 import { Categoria } from 'src/app/core/models/categoria.model';
-import { BorderouxPorcentajePreset, ReservaBorderoux } from 'src/app/core/models/reservaBorderoux.model';
+import { Reserva } from 'src/app/core/models/reserva.model';
 import { CsvColumn } from 'src/app/shared/data-header/data-header.component';
 import { ColumnDefinition } from 'src/app/shared/data-table/data-table.component';
 import { BreadCrumbItem } from 'src/app/shared/breadcrumbs/breadcrumbs.component';
-import { BorderouxFormComponent } from '../../modals/borderoux-form/borderoux-form.component';
+import { BookingBorderouxModalComponent } from '../../modals/modal-booking-borderoux/modal-booking-borderoux.component';
+import { TicketComponent } from '../reports/ticket/ticket.component';
 
 @Component({
   selector: 'app-booking-borderoux',
@@ -53,7 +55,7 @@ export class BookingBorderouxComponent implements OnInit, OnDestroy {
   };
   categoriasList: Categoria[] = [];
   escuelasList: Organizacion[] = [];
-  camposList: CampoDeportivo[] = [];
+  complejosList: ComplejoDeportivo[] = [];
 
   estadoReservaOptions = StatusUtils.getReservationStatusOptions();
   EstadoReserva = EstadoReserva;
@@ -65,14 +67,16 @@ export class BookingBorderouxComponent implements OnInit, OnDestroy {
     organization: ''
   };
 
-  selectedItems: ReservaBorderoux[] = [];
-  csvExportItems: ReservaBorderoux[] = [];
-  readonly CSV_COLUMNS: CsvColumn<ReservaBorderoux>[] = [
+  selectedItems: Reserva[] = [];
+  readonly closeActionLabel = (row: any): string =>
+    StatusUtils.reservationCloseAction(row?.reservaDto || row, this.canActivate)?.label || '';
+  csvExportItems: Reserva[] = [];
+  readonly CSV_COLUMNS: CsvColumn<Reserva>[] = [
     { header: 'Número Reserva', value: item => item.numeroReserva ?? '' },
     { header: 'Organización', value: item => item.organizacionDto?.nombre ?? '' },
     { header: 'Contribuyente', value: item => item.contribuyenteDto?.nombreCompleto ?? '' },
     { header: 'Porcentaje Borderoux', value: item => this.porcentajeReserva(item) },
-    { header: 'Actividades', value: item => String(item.borderouxActividadesDtoList?.length ?? 0) },
+    { header: 'Registros Borderoux', value: item => String(item.reservasBorderouxDtoList?.length ?? 0) },
     { header: 'Monto a Liquidar', value: item => item.montoTotal ?? '' },
     { header: 'Número Tasa', value: item => item.numeroTasa ?? '' },
     { header: 'Estado Reserva', value: item => item.estadoReserva ?? '' },
@@ -83,11 +87,12 @@ export class BookingBorderouxComponent implements OnInit, OnDestroy {
 
   constructor(
     private authService: AuthenticationService,
+    private router: Router,
     public paginationService: PaginationService,
     public modalService: NgbModal,
     private reservaBorderouxService: ReservaBorderouxService,
     private organizacionesService: OrganizacionService,
-    private sportsFieldsService: SportsFieldsService,
+    private facilitiesService: FacilitiesService,
     private categoriasService: CategoriasService
   ) {
     this.canActivate = this.authService.hasPermission('/reservations/borderoux');
@@ -103,20 +108,13 @@ export class BookingBorderouxComponent implements OnInit, OnDestroy {
       { name: 'Número', prop: 'numeroReserva', sortable: true, visible: true, nowrap: true },
       { name: 'Organización', prop: 'organizacionDto.nombre', sortable: true, visible: true },
       { name: 'Contribuyente', prop: 'contribuyenteDto.nombreCompleto', sortable: true, visible: true },
-      {
-        name: 'Porcentaje Borderoux',
-        prop: 'porcentajeReserva',
-        sortable: false,
-        visible: true,
-        value: row => this.porcentajeReserva(row as ReservaBorderoux)
+      { name: 'Porcentaje Borderoux', prop: 'porcentajeReserva',
+        sortable: false, visible: false,
+        value: row => this.porcentajeReserva(row as Reserva)
       },
-      {
-        name: 'Actividades',
-        prop: 'actividadesCount',
-        sortable: false,
-        number: true,
-        visible: true,
-        value: row => (row as any)?.borderouxActividadesDtoList?.length || 0
+      { name: 'Registros Borderoux', prop: 'reservasBorderouxCount',
+        sortable: false, number: true, visible: false,
+        value: row => (row as any)?.reservasBorderouxDtoList?.length || 0
       },
       { name: 'Monto a Liquidar', prop: 'montoTotal', sortable: true, currency: true, visible: true },
       { name: 'Número Tasa', prop: 'numeroTasa', sortable: true, visible: true, nowrap: true },
@@ -130,10 +128,13 @@ export class BookingBorderouxComponent implements OnInit, OnDestroy {
     const currentUser = this.authService.currentUser();
     if (this.authService.getUserRole() === 'Contribuyente') {
       this.contribuyente = currentUser;
+      if (this.contribuyente?.estadoUsuario !== EstadoUsuario.ACTIVO) {
+        this.canActivate = this.canActivate.filter(action => action === 'VER');
+      }
     }
 
     this.loadOrganizations();
-    this.loadFields();
+    this.loadComplexes();
     this.loadCategorias();
     void this.getBorderoux();
   }
@@ -153,7 +154,7 @@ export class BookingBorderouxComponent implements OnInit, OnDestroy {
 
   trackByColumn = (_: number, column: ColumnDefinition): string => column.prop || column.name;
 
-  get porcentajes(): BorderouxPorcentajePreset[] {
+  get porcentajes(): { etiqueta: string; tipoOrganizacion?: string; porcentaje: number }[] {
     const config = this.authService.getAllConfigs()?.[ClaveConfiguracion.BORDEROUX_PORCENTAJES];
     const raw = config?.valorJson as unknown;
     if (!raw) return [];
@@ -213,6 +214,11 @@ export class BookingBorderouxComponent implements OnInit, OnDestroy {
     void this.getBorderoux();
   }
 
+  onReservationStatusChange(): void {
+    this.filters.tab = 0;
+    this.applyFilters();
+  }
+
   applyFilters(): void {
     this.currentPage = 1;
     void this.getBorderoux();
@@ -230,8 +236,8 @@ export class BookingBorderouxComponent implements OnInit, OnDestroy {
     void this.getBorderoux();
   }
 
-  openForm(row?: ReservaBorderoux): void {
-    if (!row && !this.canCreate) {
+  openForm(): void {
+    if (!this.canCreate) {
       Swal.fire({
         title: 'Funcionalidad deshabilitada',
         text: 'El registro de liquidaciones Borderoux no está habilitado para su usuario.',
@@ -241,24 +247,42 @@ export class BookingBorderouxComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const modalRef = this.modalService.open(BorderouxFormComponent, {
-      size: 'xl',
+    void this.router.navigate(['/reservations/borderoux/new']);
+  }
+
+  public openModal(data: Reserva | Reserva[] | undefined, accion: string, size: string): void {
+    if (!data) {
+      this.openForm();
+      return;
+    }
+    const permission = accion === 'show' ? 'VER'
+      : accion === 'consult' ? 'CONSULTAR'
+        : accion === 'annularModal' ? 'ANULAR' : undefined;
+    if (!permission || !this.canActivate.includes(permission)) return;
+    if (accion === 'annularModal') {
+      const row = Array.isArray(data) ? data[0] : data;
+      if (StatusUtils.reservationCloseAction(row, this.canActivate)?.kind !== 'annul') return;
+    }
+    const selectedRows = Array.isArray(data) ? data : [data];
+    const modalRef = this.modalService.open(BookingBorderouxModalComponent, {
+      size: size || 'xl',
       backdrop: 'static',
       windowClass: 'borderoux-modal'
     });
-    modalRef.componentInstance.mode = row ? 'view' : 'create';
-    modalRef.componentInstance.reserva = row;
-    modalRef.componentInstance.escuelasList = this.escuelasList;
-    modalRef.componentInstance.camposList = this.camposList;
-    modalRef.componentInstance.categoriasList = this.categoriasList;
-    modalRef.componentInstance.presets = this.porcentajes;
-    modalRef.componentInstance.contribuyente = this.contribuyente;
+    modalRef.componentInstance.row = selectedRows[0];
+    modalRef.componentInstance.selectedRows = selectedRows;
+    modalRef.componentInstance.accion = accion;
+    modalRef.componentInstance.canActivate = this.canActivate;
+    modalRef.componentInstance.emitList.subscribe(() => void this.getBorderoux());
+  }
 
-    modalRef.result
-      .then(saved => {
-        if (saved) void this.getBorderoux();
-      })
-      .catch(() => {});
+  public showTicket(data: Reserva): void {
+    if (!this.canActivate.includes('GENERAR TICKET')) return;
+    const modalRef = this.modalService.open(TicketComponent, { size: 'lg', windowClass: 'ticket-modal' });
+    modalRef.componentInstance.bookingType = 'borderoux';
+    modalRef.componentInstance.reservationData = data;
+    modalRef.componentInstance.showAsModal = true;
+    modalRef.componentInstance.autoLoad = true;
   }
 
   private async getBorderoux(): Promise<void> {
@@ -290,7 +314,7 @@ export class BookingBorderouxComponent implements OnInit, OnDestroy {
     }
   }
 
-  readonly loadExportItems = async (): Promise<ReservaBorderoux[]> => {
+  readonly loadExportItems = async (): Promise<Reserva[]> => {
     try {
       const data = await firstValueFrom(this.reservaBorderouxService.getAll(
         0,
@@ -330,14 +354,14 @@ export class BookingBorderouxComponent implements OnInit, OnDestroy {
     });
   }
 
-  private loadFields(): void {
-    this.sportsFieldsService.getAll().subscribe({
+  private loadComplexes(): void {
+    this.facilitiesService.getAll().subscribe({
       next: (data: any) => {
-        this.camposList = data?.content || data || [];
+        this.complejosList = data?.content || data || [];
       },
       error: () => {
         Swal.fire({
-          text: 'Error al obtener los campos deportivos',
+          text: 'Error al obtener los complejos deportivos',
           icon: 'error',
           confirmButtonColor: '#299cdb'
         });
@@ -346,10 +370,7 @@ export class BookingBorderouxComponent implements OnInit, OnDestroy {
   }
 
   private loadCategorias(): void {
-    if (!this.authService.hasPermission('/admin/categories')) {
-      return;
-    }
-    this.categoriasService.getAll().subscribe({
+    this.categoriasService.getForBorderoux().subscribe({
       next: (data: any) => {
         const categorias: Categoria[] = data?.content || data || [];
         this.categoriasList = categorias.filter(categoria => categoria.activo !== false);
@@ -360,9 +381,9 @@ export class BookingBorderouxComponent implements OnInit, OnDestroy {
     });
   }
 
-  private porcentajeReserva(item: ReservaBorderoux): string {
-    const valores = (item.borderouxActividadesDtoList || [])
-      .map(actividad => actividad.porcentajeAplicado)
+  private porcentajeReserva(item: Reserva): string {
+    const valores = (item.reservasBorderouxDtoList || [])
+      .map(registro => registro.porcentajeAplicado)
       .filter((valor): valor is number => valor !== null && valor !== undefined)
       .map(valor => Number(valor));
     if (!valores.length) return '-';

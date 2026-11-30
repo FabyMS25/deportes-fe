@@ -72,6 +72,26 @@ export class ReportsService {
       params
     });
   }
+
+  getBorderouxReport(
+    fechaIni: string,
+    fechaFin: string,
+    estado: string = 'TODO',
+    complejo: string = 'TODO',
+    organizacion: string = 'TODO'
+  ): Observable<ArrayBuffer> {
+    const params = new HttpParams()
+      .set('fechaIni', fechaIni)
+      .set('fechaFin', fechaFin)
+      .set('estado', estado)
+      .set('complejo', complejo)
+      .set('organizacion', organizacion);
+
+    return apiGet<ArrayBuffer>(this.http, `${this.apiUrl}/lista-borderoux`, 'generar reporte Borderoux', {
+      responseType: 'arraybuffer',
+      params
+    });
+  }
   
   getStudentMonthlyReport(
     fechaini: string, 
@@ -185,6 +205,14 @@ export class ReportsService {
     let params = new HttpParams();
     params = params.append('uuid', uuid);
     return apiGet<ArrayBuffer>(this.http, `${this.apiUrl}/ticket-mensual`, `generar ticket mensual (${uuid})`, {
+      responseType: 'arraybuffer',
+      params
+    });
+  }
+
+  getTicketBorderoux(uuid: string): Observable<ArrayBuffer> {
+    const params = new HttpParams().set('uuid', uuid);
+    return apiGet<ArrayBuffer>(this.http, `${this.apiUrl}/ticket-borderoux`, `generar ticket Borderoux (${uuid})`, {
       responseType: 'arraybuffer',
       params
     });

@@ -28,6 +28,7 @@ export class ListReportComponent implements OnInit {
   
   complejosList: ComplejoDeportivo[] = [];
   organizationsEscuelasList: Organizacion[]=[];
+  organizationsList: Organizacion[]=[];
   estudiantesList: EstudianteEscuela[]=[];
   reportType: string = 'mensual';
   status: string = 'TODO';
@@ -52,7 +53,8 @@ export class ListReportComponent implements OnInit {
   reportTypeOptions = [
     { value: 'mensual', label: 'Reservas Mensuales' },
     { value: 'puntual', label: 'Reservas Puntuales' },
-    { value: 'recurrente', label: 'Reservas Recurrentes' }
+    { value: 'recurrente', label: 'Reservas Recurrentes' },
+    { value: 'borderoux', label: 'Liquidaciones Borderoux' }
   ];
 
   paymentTypeOptions = TipoCobro
@@ -70,7 +72,7 @@ export class ListReportComponent implements OnInit {
   async ngOnInit() {    
     this.route.paramMap.subscribe(params => {
       const tipoReporte = params.get('tipoReporte');
-      if (tipoReporte && ['mensual', 'puntual', 'recurrente'].includes(tipoReporte)) {
+      if (tipoReporte && ['mensual', 'puntual', 'recurrente', 'borderoux'].includes(tipoReporte)) {
         this.reportType = tipoReporte;
         this.updateTitle();
       }
@@ -91,6 +93,9 @@ export class ListReportComponent implements OnInit {
         break;
       case 'recurrente':
         this.title = 'Reservas Recurrentes';
+        break;
+      case 'borderoux':
+        this.title = 'Liquidaciones Borderoux';
         break;
       case 'mensual':
       default:
@@ -121,10 +126,33 @@ export class ListReportComponent implements OnInit {
       case 'mensual':
         this.generateMensualesReport(fechaIni, fechaFin);
         break;
+      case 'borderoux':
+        this.generateBorderouxReport(fechaIni, fechaFin);
+        break;
       default:
         this.generateMensualesReport(fechaIni, fechaFin);
         break;
     }
+  }
+
+  private generateBorderouxReport(fechaIni: string, fechaFin: string) {
+    this.reportsService.getBorderouxReport(
+      fechaIni,
+      fechaFin,
+      this.status,
+      this.cancha,
+      this.escuelita
+    ).subscribe(
+      (data: ArrayBuffer) => {
+        this.displayPDF(data);
+        this.showLoading = false;
+      },
+      (error) => {
+        console.error('Error generating Borderoux report:', error);
+        this.showLoading = false;
+        alert('Error al generar el reporte de liquidaciones Borderoux');
+      }
+    );
   }
 
   private formatDateToDDMMYYYY(date: Date): string {
@@ -288,6 +316,7 @@ getVistaMensualLabel(): string {
   }
 
   getDateRangeLabel(): string {
+    if (this.reportType === 'borderoux') return 'Intervalo de fechas de registro';
     return this.reportType === 'puntual'
       ? 'Intervalo de fechas de uso'
       : 'Intervalo de fechas de reserva';
@@ -303,6 +332,12 @@ getVistaMensualLabel(): string {
     if (escuelitaValue === 'TODO') return 'Todas las Escuelas';
     const option = this.organizationsEscuelasList.find((opt) => opt.nombre === escuelitaValue);
     return option ? option.nombre : escuelitaValue;
+  }
+
+  getOrganizationLabel(organizationValue: string): string {
+    if (organizationValue === 'TODO') return 'Todas las organizaciones';
+    const option = this.organizationsList.find((item) => item.nombre === organizationValue);
+    return option ? option.nombre : organizationValue;
   }
 
   getStudentLabel(estudianteValue: string): string {
@@ -360,6 +395,7 @@ getVistaMensualLabel(): string {
     this.organizationService.getAll().subscribe({
       next: (data: any) => {
         const list = data.content || data;
+        this.organizationsList = list;
         this.organizationsEscuelasList = list.filter((item:Organizacion)=>
           item.tipoOrganizacion === TipoOrganizacion.ESCUELA_MUNICIPAL
         );

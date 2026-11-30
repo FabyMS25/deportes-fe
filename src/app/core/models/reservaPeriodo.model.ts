@@ -16,5 +16,7 @@ export interface ReservaPeriodo {
   entrenador?: string;
   
   estudianteEscuelaDto: EstudianteEscuela;
+  /** Recurring reservation that is the operational source of this charge. */
+  reservaRecurrenteBaseDto?: Pick<Reserva, 'uuid'>;
   reservaDto?: Reserva;
 }

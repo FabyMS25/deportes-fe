@@ -153,14 +153,17 @@ export class BookingPeriodoComponent implements OnInit, OnDestroy {
       { name: 'Campo Deportivo', prop: 'campoDeportivoDto.nombre', visible: false },
       { name: 'Disciplina', prop: 'organizacionDto.disciplina', visible: false },
       { name: 'Escuela', prop: 'organizacionDto.nombre', sortable: true, visible: true },
+      { name: 'Estudiantes', prop: 'estudiantesResumen', sortable: false, visible: false },
+      { name: 'Matrículas', prop: 'matriculasResumen', sortable: false, visible: false },
+      { name: 'Períodos', prop: 'periodosResumen', sortable: false, visible: false },
       { name: 'Entrenador', prop: 'organizacionDto.entrenador', visible: false },
       { name: 'Monto', prop: 'montoTotal', sortable: true, currency: true, visible: true },
       { name: 'Número Tasa', prop: 'numeroTasa', nowrap: true, visible: true},
       { name: 'Estado Mensualidad', prop: 'estadoReserva', sortable: true, tag: true, visible: true },
-      { name: 'Estado Pago', prop: 'pagosDtoList[0].estadoPago', tag: true, visible: true },
+      { name: 'Estado Pago', prop: 'pagosDtoList[0].estadoPago', tag: true, visible: false },
       { name: 'Fecha Creación', prop: 'fechaCreacion', date: true, visible: false },
     ];
-    this.columnsList = this.columnsList.map(column => ({ ...column, sortable: true }));
+    this.columnsList = this.columnsList.map(column => ({ ...column, sortable: column.sortable !== false }));
     const savedViewMode = localStorage.getItem('dataTableViewMode');
     if (savedViewMode === 'table' || savedViewMode === 'cards') {
       this.viewMode = savedViewMode;
@@ -219,12 +222,8 @@ export class BookingPeriodoComponent implements OnInit, OnDestroy {
 
   onSortChange(event: { column: string; direction: 'asc' | 'desc' }): void {
     if (!this.columnsList.some(column => column.prop === event.column && column.sortable)) return;
-    const resolvedSort = event.column;
-    this.filters = {
-      ...this.filters,
-      sortBy: resolvedSort,
-      sortDirection: event.direction
-    };
+    this.sortBy = event.column;
+    this.sortDirection = event.direction;
     this.currentPage = 1;
     void this.getMensualitiesList(false);
   }
@@ -539,25 +538,21 @@ export class BookingPeriodoComponent implements OnInit, OnDestroy {
     }
   };
 
-  private loadSchools() {
-    this.organizacionesService.getAll().subscribe({
-      next: (data: any) => {
-        this.escuelasList = data.content || data;
-      },
-      error: (error) => {
-        Swal.fire({ text: 'Error al obtener las organizaciones', icon: 'error', confirmButtonColor: '#299cdb' });
-      }
-    });
+  private async loadSchools(): Promise<void> {
+    try {
+      const data: any = await firstValueFrom(this.organizacionesService.getAll());
+      this.escuelasList = data?.content || data || [];
+    } catch {
+      await Swal.fire({ text: 'Error al obtener las organizaciones', icon: 'error', confirmButtonColor: '#299cdb' });
+    }
   }
-  private loadStudents() {
-    this.estuduanteService.getAll().subscribe({
-      next: (data: any) => {
-        this.estudiantesList = data.content || data;
-      },
-      error: (error) => {
-        Swal.fire({ text: 'No se pudo recuperar los registros', confirmButtonColor: '#299cdb' });
-      }
-    });
+  private async loadStudents(): Promise<void> {
+    try {
+      const data: any = await firstValueFrom(this.estuduanteService.getAll());
+      this.estudiantesList = data?.content || data || [];
+    } catch {
+      await Swal.fire({ text: 'No se pudo recuperar los registros', confirmButtonColor: '#299cdb' });
+    }
   }
 
   private handleError(error: any, defaultMessage: string): void {

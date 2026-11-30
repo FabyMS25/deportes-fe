@@ -10,7 +10,7 @@
         <h6 class="modal-title mb-0">
           {{ isRecurrente ? 'Reserva Recurrente' : 'Reserva Puntual' }}
         </h6>
-        <small class="text-muted">{{ reserva.campoDeportivoDto.complejoDto.nombre }} — {{ reserva.campoDeportivoDto.nombre }}</small>
+        <small class="text-muted">{{ reserva.campoDeportivoDto?.complejoDto?.nombre || 'Sin complejo' }} — {{ reserva.campoDeportivoDto?.nombre || 'Sin campo' }}</small>
       </div>
     </div>
     <div class="d-flex align-items-center gap-2">
@@ -91,9 +91,9 @@
     <i class="ri-football-line text-muted fs-5 me-3 mt-1"></i>
     <div>
       <small class="text-muted d-block">Campo Deportivo</small>
-      <strong>{{ reserva.campoDeportivoDto.nombre }}</strong>
+      <strong>{{ reserva.campoDeportivoDto?.nombre || 'N/A' }}</strong>
       <div class="text-muted small">
-        {{ reserva.campoDeportivoDto.complejoDto.nombre }}
+        {{ reserva.campoDeportivoDto?.complejoDto?.nombre || 'N/A' }}
       </div>
     </div>
   </div>

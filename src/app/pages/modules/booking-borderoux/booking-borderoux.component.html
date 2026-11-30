@@ -8,8 +8,10 @@
     [csvColumns]="CSV_COLUMNS"
     [SelectedItems]="selectedItems"
     [newShow]="canActivate.includes('CREAR')"
+    [consultShow]="selectedItems.length > 0 && canActivate.includes('CONSULTAR')"
     [exportShow]="canActivate.includes('VER')"
     (createEmitter)="openForm()"
+    (consultEmitter)="openModal(selectedItems,'consult','md')"
   ></app-data-header>
 
   <div class="card rounded-2">
@@ -40,7 +42,7 @@
         <div class="col-6 col-sm-3 col-lg-3">
           <select class="form-control" data-choices data-choices-search-false
                   name="estadoReserva" id="idBorderouxEstado"
-                  [(ngModel)]="filters.estadoReserva" (ngModelChange)="applyFilters()">
+                  [(ngModel)]="filters.estadoReserva" (ngModelChange)="onReservationStatusChange()">
             <option value="" selected>Estado de liquidación</option>
             <option *ngFor="let option of estadoReservaOptions" [value]="option.value">
               {{ option.label }}
@@ -123,11 +125,19 @@
         (pageChange)="onPageChange($event)"
         (pageSizeChange)="onPageSizeChange($event)"
         (sortChange)="onSortChange($event)"
-        [actions]="{ show: canActivate.includes('VER') }"
-        [multiCheck]="false"
+        [actions]="{
+          show: canActivate.includes('VER'),
+          consult: canActivate.includes('CONSULTAR'),
+          records: canActivate.includes('GENERAR TICKET'),
+          closeForRow: closeActionLabel
+        }"
+        [multiCheck]="canActivate.includes('CONSULTAR')"
         [emptyMessage]="'No hay liquidaciones Borderoux registradas.'"
         emptyDescription="Registre la primera liquidación con el botón Nueva liquidación."
-        (showItemEmitter)="openForm($event)"
+        (showItemEmitter)="openModal($event,'show','xl')"
+        (consultItemEmitter)="openModal($event,'consult','md')"
+        (closeItemEmitter)="openModal($event,'annularModal','')"
+        (recordsEmitter)="showTicket($event)"
         (selectedItemEmitter)="getSelectedItems($event)"
         [viewMode]="viewMode">
       </app-data-table>

@@ -14,9 +14,12 @@
             
             <!-- Main title and info -->
             <div class="col-md-6 col-12">
-                <h6 class="mb-0">Ticket Reserva: {{reservationData.campoDeportivoDto.complejoDto.nombre}}</h6>
+                <h6 class="mb-0">{{ bookingType === 'borderoux' ? 'Ticket Liquidación Borderoux' : 'Ticket Reserva: ' + (reservationData.campoDeportivoDto?.complejoDto?.nombre || 'Sin complejo') }}</h6>
                 <small class="text-muted" *ngIf="reservationData">
-                    Tipo: {{reservationData.tipoReserva}} - Cobro: {{reservationData.tarifaDto ? reservationData.tarifaDto.tipoCobro: ''}}
+                    Tipo: {{bookingType === 'borderoux' ? 'Liquidación Borderoux' : reservationData.tipoReserva}}
+                    <ng-container *ngIf="bookingType !== 'borderoux' && reservationData.tarifaDto?.tipoCobro">
+                      - Cobro: {{reservationData.tarifaDto?.tipoCobro}}
+                    </ng-container>
                 </small>
             </div>
             
@@ -74,18 +77,22 @@
             <div class="row g-2">
                 <div class="col-lg-6 col-md-12">
                     <small><strong>Contribuyente:</strong><br class="d-sm-none">
-                    {{reservationData.contribuyenteDto.nombreCompleto}}</small><br>
-                    <small><strong>Documento:</strong> {{reservationData.contribuyenteDto.numeroDocumento}}</small><br>
-                    <small><strong>Email:</strong> {{reservationData.contribuyenteDto.email}}</small>
+                    {{reservationData.contribuyenteDto.nombreCompleto || 'N/A'}}</small><br>
+                    <small><strong>Documento:</strong> {{reservationData.contribuyenteDto.numeroDocumento || 'N/A'}}</small><br>
+                    <small><strong>Email:</strong> {{reservationData.contribuyenteDto.email || 'N/A'}}</small>
                 </div>
                 <div class="col-lg-6 col-md-12 mt-2 mt-lg-0">
-                    <small><strong>Complejo:</strong><br class="d-sm-none">
-                    {{reservationData.campoDeportivoDto.complejoDto.nombre}}</small><br>
-                    <small><strong>Campo:</strong> {{reservationData.campoDeportivoDto.nombre}}</small><br>
+                    <small *ngIf="bookingType !== 'borderoux'"><strong>Complejo:</strong><br class="d-sm-none">
+                    {{reservationData.campoDeportivoDto?.complejoDto?.nombre || 'N/A'}}</small><br>
+                    <small><strong>Campo:</strong> {{reservationData.campoDeportivoDto?.nombre || 'N/A'}}</small><br>
                     <small *ngIf="reservationData.tarifaDto && reservationData.tarifaDto.tipoCobro">
                         <strong>Tipo Cobro:</strong> {{formatTipoCobro(reservationData.tarifaDto.tipoCobro)}}
                     </small>
                 </div>
+            </div>
+            <div class="col-12 mt-2" *ngIf="bookingType === 'borderoux'">
+                <small><strong>Actividades:</strong> {{reservationData.reservasBorderouxDtoList?.length || 0}} ·
+                    <strong>Porcentaje:</strong> {{reservationData.reservasBorderouxDtoList?.[0]?.porcentajeAplicado || 0}}%</small>
             </div>
             <div class="mt-2" *ngIf="reservationData.organizacionDto">
                 <small><strong>Organización:</strong> {{reservationData.organizacionDto.nombre}} ({{reservationData.organizacionDto.nroNit}})</small>

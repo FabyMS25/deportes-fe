@@ -8,6 +8,7 @@ import { BookingOneTimeComponent } from './modules/booking-one-time/booking-one-
 import { BookingRecurrentComponent } from './modules/booking-recurrent/booking-recurrent.component';
 import { BookingPeriodoComponent } from './modules/booking-schools/booking-periodo.component';
 import { BookingBorderouxComponent } from './modules/booking-borderoux/booking-borderoux.component';
+import { BorderouxFormComponent } from './modals/borderoux-form/borderoux-form.component';
 import { CategoriesComponent } from './modules/categories/categories.component';
 import { ClasificadoresRuatComponent } from './modules/clasificadores-ruat/clasificadores-ruat.component';
 import { EmployeesComponent } from './modules/employees/employees.component';
@@ -40,6 +41,7 @@ const routes: Routes = [
   { path: 'reservations/one-time', component: BookingOneTimeComponent },
   { path: 'reservations/recurrent', component: BookingRecurrentComponent },
   { path: 'reservations/schools', component: BookingPeriodoComponent },
+  { path: 'reservations/borderoux/new', component: BorderouxFormComponent },
   { path: 'reservations/borderoux', component: BookingBorderouxComponent },
   { path: 'reservations/details', component: BookingDetailsComponent },
   { path: 'reservations/schools/new', component: MensualityComponent },

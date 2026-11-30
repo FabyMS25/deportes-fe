@@ -3,7 +3,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { ClasificadorRuat } from '../../models/clasificadorRuat.model';
-import { ReservaBorderoux } from '../../models/reservaBorderoux.model';
+import { Reserva } from '../../models/reserva.model';
 import { PageResponse, apiGet, apiPost } from '../apiResponses';
 
 export interface ReservaBorderouxFilters {
@@ -21,20 +21,20 @@ export class ReservaBorderouxService {
 
   constructor(private http: HttpClient) {}
 
-  getAll(page = 0, size = 20, filters?: ReservaBorderouxFilters): Observable<PageResponse<ReservaBorderoux>> {
+  getAll(page = 0, size = 20, filters?: ReservaBorderouxFilters): Observable<PageResponse<Reserva>> {
     let params = new HttpParams().set('page', String(page)).set('size', String(size));
     Object.entries(filters || {}).forEach(([key, value]) => {
       if (value !== null && value !== undefined && value !== '') params = params.set(key, String(value));
     });
-    return apiGet<PageResponse<ReservaBorderoux>>(this.http, this.apiUrl, 'obtener liquidaciones Borderoux', { params });
+    return apiGet<PageResponse<Reserva>>(this.http, this.apiUrl, 'obtener liquidaciones Borderoux', { params });
   }
 
-  getByUuid(uuid: string): Observable<ReservaBorderoux> {
-    return apiGet<ReservaBorderoux>(this.http, `${this.apiUrl}/${uuid}`, `obtener liquidación Borderoux (${uuid})`);
+  getByUuid(uuid: string): Observable<Reserva> {
+    return apiGet<Reserva>(this.http, `${this.apiUrl}/${uuid}`, `obtener liquidación Borderoux (${uuid})`);
   }
 
-  create(data: ReservaBorderoux): Observable<ReservaBorderoux> {
-    return apiPost<ReservaBorderoux>(this.http, this.apiUrl, data, 'registrar liquidación Borderoux');
+  create(data: Partial<Reserva>): Observable<Reserva> {
+    return apiPost<Reserva>(this.http, this.apiUrl, data, 'registrar liquidación Borderoux');
   }
 
   getClasificador(): Observable<ClasificadorRuat> {

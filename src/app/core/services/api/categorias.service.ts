@@ -23,6 +23,10 @@ export class CategoriasService {
     return apiGet<Categoria[]>(this.http, this.apiUrl, 'obtener categorías');
   }
 
+  getForBorderoux(): Observable<Categoria[]> {
+    return apiGet<Categoria[]>(this.http, `${this.apiUrl}/borderoux`, 'obtener categorías para Borderoux');
+  }
+
   getByUuid(uuid:string):Observable<Categoria>{
     return apiGet<Categoria>(this.http, `${this.apiUrl}/${uuid}`, `obtener categoría (${uuid})`);
   }

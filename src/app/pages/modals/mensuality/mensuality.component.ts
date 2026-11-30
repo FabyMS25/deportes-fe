@@ -196,6 +196,48 @@ export class MensualityComponent implements OnInit {
     return this.getSelectedDetails().length;
   }
 
+  get submitBlockers(): string[] {
+    const blockers: string[] = [];
+    if (this.reservationForm?.get('escuela')?.touched && !this.selection.school) {
+      blockers.push('Seleccione una escuela municipal.');
+    }
+    if (this.reservationForm?.get('reservaRecurrente')?.touched &&
+        this.selection.school && !this.selection.baseReservation) {
+      blockers.push('Seleccione una reserva recurrente base disponible.');
+    }
+    if (this.reservationForm?.get('contribuyente')?.touched &&
+        this.selection.school && !this.selection.payer) {
+      blockers.push('Seleccione el responsable de pago de la tasa.');
+    }
+    if (this.reservationForm?.get('entrenador')?.touched &&
+        this.selection.school && !this.selection.entrenador) {
+      blockers.push(this.entrenadoresDisponibles.length
+        ? 'Seleccione el entrenador responsable.'
+        : 'No hay entrenadores configurados para la escuela o reserva seleccionada.');
+    }
+    if (this.selection.baseReservation) {
+      blockers.push(...this.validateMensualidadTariffConfiguration());
+      if (!this.selection.payer?.codigoContribuyente) {
+        blockers.push('El responsable de pago no tiene un código de contribuyente RUAT registrado.');
+      }
+      if (this.reservationForm?.get('periodSelection')?.touched && !this.selectedDetailsCount) {
+        blockers.push('Seleccione al menos un estudiante y una mensualidad.');
+      }
+      if (this.hasSelectedRegisteredPeriod()) {
+        blockers.push('Hay mensualidades seleccionadas que ya están registradas. Desmarque esos períodos.');
+      }
+      if (this.userRole === 'Contribuyente' && this.selection.students.length &&
+          !this.canCurrentContributorRegisterSelection()) {
+        blockers.push('La cuenta actual no puede registrar mensualidades para parte de la selección.');
+      }
+    }
+    if (this.reservationForm?.get('aceptaTerminos')?.touched &&
+        this.reservationForm.get('aceptaTerminos')?.value !== true) {
+      blockers.push('Acepte los Términos y Condiciones de Uso.');
+    }
+    return [...new Set(blockers)];
+  }
+
   get payerSectionTitle(): string {
     return 'Responsable de pago de la tasa';
   }
@@ -210,6 +252,8 @@ export class MensualityComponent implements OnInit {
       aceptaTerminos: [false, Validators.requiredTrue],
       reservaRecurrente: ['', Validators.required],
       contribuyente: ['', Validators.required],
+      entrenador: ['', Validators.required],
+      periodSelection: [false, Validators.requiredTrue],
       observaciones: ['']
     });
   }
@@ -226,6 +270,10 @@ export class MensualityComponent implements OnInit {
     this.selection.school = escuela;
     this.selection.entrenador = this.getDefaultEntrenador();
     this.reservationForm.patchValue({ escuela: escuela.uuid });
+    this.reservationForm.get('reservaRecurrente')?.reset('');
+    this.reservationForm.get('entrenador')?.reset(this.selection.entrenador || '');
+    this.reservationForm.get('contribuyente')?.reset('');
+    this.reservationForm.get('periodSelection')?.reset(false);
     this.selection.baseReservation = undefined;
     this.catalogs.periods = [];
     this.selection.students = [];
@@ -238,6 +286,7 @@ export class MensualityComponent implements OnInit {
   onEntrenadorChange(event: Event): void {
     const nombre = (event.target as HTMLSelectElement).value;
     this.selection.entrenador = this.entrenadoresDisponibles.includes(nombre) ? nombre : undefined;
+    this.reservationForm.get('entrenador')?.setValue(this.selection.entrenador || '');
   }
 
   onReservaRecurrenteChange(event: Event): void {
@@ -254,15 +303,18 @@ export class MensualityComponent implements OnInit {
     const setReservations = (reservations: Reserva[]): void => {
       if (this.selection.school?.uuid !== schoolUuid) return;
       // The fresh response is authoritative; embedded school data may still show a closed base as open.
-      this.catalogs.recurrentReservations = reservations;
-      this.catalogs.filteredRecurrentReservations = reservations;
+      const eligibleReservations = this.userRole === 'Contribuyente'
+        ? reservations.filter(reserva => reserva.contribuyenteDto?.uuid === this.userData?.uuid)
+        : reservations;
+      this.catalogs.recurrentReservations = eligibleReservations;
+      this.catalogs.filteredRecurrentReservations = eligibleReservations;
       this.autoSelectBestReservaBase();
     };
 
     this.selection.baseReservation = undefined;
     this.catalogs.recurrentReservations = [];
     this.catalogs.filteredRecurrentReservations = [];
-    this.reservationForm.patchValue({ reservaRecurrente: '' });
+    this.reservationForm.get('reservaRecurrente')?.reset('');
 
     if (!schoolUuid) {
       setReservations([]);
@@ -349,6 +401,9 @@ export class MensualityComponent implements OnInit {
     if (!this.isAvailableBaseReservation(reserva)) return;
     this.selection.baseReservation = reserva;
     this.selection.entrenador = this.getDefaultEntrenador();
+    this.reservationForm.get('entrenador')?.reset(this.selection.entrenador || '');
+    this.reservationForm.get('contribuyente')?.markAsUntouched();
+    this.reservationForm.get('periodSelection')?.reset(false);
     this.selection.students = this.selection.students.filter(student =>
       this.studentBelongsToBaseReservation(student)
     );
@@ -357,7 +412,7 @@ export class MensualityComponent implements OnInit {
         this.selection.students.some(student => key.startsWith(`${student.uuid}|`))
       )
     );
-    this.reservationForm.patchValue({ reservaRecurrente: reserva.uuid });
+    this.reservationForm.get('reservaRecurrente')?.setValue(reserva.uuid);
     this.generateAvailablePeriods();
     this.applyDefaultPeriodoSelection();
     this.selection.detailKeys.clear();
@@ -453,15 +508,6 @@ export class MensualityComponent implements OnInit {
       return;
     }
 
-    const tarifa = this.selection.baseReservation.tarifaDto;
-    if (!tarifa?.uuid) {
-      this.handleError(
-        'Tarifa no configurada',
-        'La reserva recurrente seleccionada no tiene una tarifa asociada y el backend la requiere.'
-      );
-      return;
-    }
-
     try {
       this.isLoading = true;
 
@@ -486,6 +532,7 @@ export class MensualityComponent implements OnInit {
       reservaData.numeroTasa = numeroTasa;
 
       await this.saveReservaPeriodo(reservaData);
+      this.clearIssuedTasa();
 
       this.isLoading = false;
       this.notify('Mensualidad registrada correctamente.', 'success');
@@ -502,7 +549,8 @@ export class MensualityComponent implements OnInit {
   }
 
   getTotalAmount(): number {
-    return (this.selection.school?.tarifaMensual || 0) * this.getSelectedDetails().length;
+    const monthlyCents = Math.round((this.getMonthlyAmount() + Number.EPSILON) * 100);
+    return monthlyCents * this.getSelectedDetails().length / 100;
   }
 
   private getDefaultPeriodoMatch(): { mes: number; año: number; label: string } | undefined {
@@ -535,11 +583,7 @@ export class MensualityComponent implements OnInit {
     const monthlyAmount = this.getMonthlyAmount();
 
     if (!tarifa?.uuid) {
-      errors.push('La reserva recurrente base no tiene una tarifa configurada.');
-    }
-
-    if (tarifa?.tipoCobro !== 'mensualidad') {
-      errors.push('La tarifa de la reserva base debe ser de tipo "mensualidad" para registrar pagos mensuales de escuela.');
+      errors.push('La reserva recurrente base no tiene la configuración RUAT requerida.');
     }
 
     if (!clasificadorRuat?.codigo) {
@@ -651,9 +695,6 @@ export class MensualityComponent implements OnInit {
       organizacionDto: {
         uuid: this.selection.school?.uuid
       },
-      tarifaDto: {
-        uuid: this.selection.baseReservation?.tarifaDto?.uuid
-      },
       reservasPeriodoDtoList: detalles
     };
   }
@@ -681,6 +722,7 @@ export class MensualityComponent implements OnInit {
         .filter(key => key.startsWith(prefix))
         .forEach(key => this.selection.detailKeys.delete(key));
     }
+    this.updatePeriodSelectionControl(true);
     this.syncDefaultContribuyente();
   }
 
@@ -696,6 +738,7 @@ export class MensualityComponent implements OnInit {
   clearAllStudents(): void {
     this.selection.students = [];
     this.selection.detailKeys.clear();
+    this.updatePeriodSelectionControl(true);
     this.syncDefaultContribuyente();
   }
 
@@ -715,6 +758,7 @@ export class MensualityComponent implements OnInit {
     } else {
       this.selection.detailKeys.delete(key);
     }
+    this.updatePeriodSelectionControl(true);
   }
 
   isPeriodoSelected(estudiante: EstudianteEscuela, periodo: { mes: number; año: number }): boolean {
@@ -724,6 +768,7 @@ export class MensualityComponent implements OnInit {
   isPeriodoRegistrado(estudiante: EstudianteEscuela, periodo: { mes: number; año: number }): boolean {
     return this.catalogs.periodRegistrations.some(item =>
       item.estudianteEscuelaDto?.uuid === estudiante.uuid &&
+      item.reservaRecurrenteBaseDto?.uuid === this.selection.baseReservation?.uuid &&
       item.reservaDto?.organizacionDto?.uuid === this.selection.school?.uuid &&
       item.mes === periodo.mes &&
       item.año === periodo.año &&
@@ -737,6 +782,7 @@ export class MensualityComponent implements OnInit {
         this.selection.detailKeys.add(this.getDetailKey(estudiante.uuid!, periodo.año, periodo.mes));
       }
     });
+    this.updatePeriodSelectionControl(true);
   }
 
   clearStudentPeriods(estudiante: EstudianteEscuela): void {
@@ -744,6 +790,13 @@ export class MensualityComponent implements OnInit {
     Array.from(this.selection.detailKeys)
       .filter(key => key.startsWith(prefix))
       .forEach(key => this.selection.detailKeys.delete(key));
+    this.updatePeriodSelectionControl(true);
+  }
+
+  private updatePeriodSelectionControl(touched: boolean): void {
+    const control = this.reservationForm.get('periodSelection');
+    control?.setValue(this.selectedDetailsCount > 0, { emitEvent: false });
+    if (touched) control?.markAsTouched();
   }
 
   private getDetailKey(estudianteUuid: string, año: number, mes: number): string {
@@ -761,7 +814,8 @@ export class MensualityComponent implements OnInit {
             matricula: estudiante.matricula,
             disciplina: this.selection.school?.disciplina,
             entrenador: this.selection.entrenador,
-            estudianteEscuelaDto: { uuid: estudiante.uuid }
+            estudianteEscuelaDto: { uuid: estudiante.uuid },
+            reservaRecurrenteBaseDto: { uuid: this.selection.baseReservation?.uuid }
           });
         }
       });
@@ -791,6 +845,11 @@ export class MensualityComponent implements OnInit {
 
   private createTasaInRuat(reservaData: any): Promise<string> {
     return new Promise((resolve, reject) => {
+      const tasaExistente = this.getIssuedTasa();
+      if (tasaExistente) {
+        resolve(tasaExistente);
+        return;
+      }
       const contribuyente = this.selection.payer;
 
       if (!contribuyente?.codigoContribuyente) {
@@ -806,9 +865,7 @@ export class MensualityComponent implements OnInit {
         return;
       }
 
-      const monthlyAmount = this.getMonthlyAmount();
-      const selectedDetailsCount = this.getSelectedDetails().length;
-      const totalAmount = monthlyAmount * selectedDetailsCount;
+      const totalAmount = this.getTotalAmount();
 
       const ruatData = {
         codigoContribuyente: contribuyente.codigoContribuyente,
@@ -840,7 +897,9 @@ export class MensualityComponent implements OnInit {
             return;
           }
 
-          resolve(ruatData.numeroTasa);
+          const numeroTasa = String(ruatData.numeroTasa);
+          this.rememberIssuedTasa(numeroTasa);
+          resolve(numeroTasa);
         },
         error: (error) => {
           reject(
@@ -871,6 +930,32 @@ export class MensualityComponent implements OnInit {
         }
       });
     });
+  }
+
+  /** If the browser receives a RUAT tasa but the local save fails, retry the
+   * same registration with that tasa instead of emitting a second charge. */
+  private issuedTasaStorageKey(): string {
+    const detalles = this.getSelectedDetails()
+      .map(detalle => `${detalle.reservaRecurrenteBaseDto?.uuid}:${detalle.estudianteEscuelaDto?.uuid}:${detalle.año}-${detalle.mes}`)
+      .sort();
+    return `mensualidad-tasa:${JSON.stringify({
+      pagador: this.selection.payer?.uuid,
+      escuela: this.selection.school?.uuid,
+      total: this.getTotalAmount(),
+      detalles
+    })}`;
+  }
+
+  private getIssuedTasa(): string | null {
+    try { return localStorage.getItem(this.issuedTasaStorageKey()); } catch { return null; }
+  }
+
+  private rememberIssuedTasa(numeroTasa: string): void {
+    try { localStorage.setItem(this.issuedTasaStorageKey(), numeroTasa); } catch { /* storage is optional */ }
+  }
+
+  private clearIssuedTasa(): void {
+    try { localStorage.removeItem(this.issuedTasaStorageKey()); } catch { /* storage is optional */ }
   }
 
   private validateRuatRegistrationData(ruatData: any): string[] {
