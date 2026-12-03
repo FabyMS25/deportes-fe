@@ -23,7 +23,7 @@
             <div class="row g-2">
                 <div class="col-12">
                     <div class="btn-group btn-group-sm" role="group" aria-label="Tipo de registro puntual"
-                        *ngIf="canActivate.includes('VER') || canActivate.includes('VER-RESAGADOS')">
+                        *ngIf="canActivate.includes('VER') && canActivate.includes('VER-RESAGADOS')">
                         <button type="button" class="btn" *ngIf="canActivate.includes('VER')"
                             [class.btn-primary]="!isPuntualResagada"
                             [class.btn-outline-primary]="isPuntualResagada"

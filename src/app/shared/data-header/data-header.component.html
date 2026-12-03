@@ -12,7 +12,7 @@
                 </div>
             </div>
             <div class="d-flex gap-1 flex-wrap">
-                <div *ngIf="newShow && createOptions.length" ngbDropdown class="d-inline-block">
+                <div *ngIf="newShow && createOptions.length > 1" ngbDropdown class="d-inline-block">
                     <button type="button" class="btn btn-soft-secondary add-btn"
                         ngbDropdownToggle [attr.aria-label]="'Agregar' | translate">
                         <i class="ri-add-circle-line align-middle"></i>
@@ -26,6 +26,14 @@
                         }
                     </div>
                 </div>
+                <button *ngIf="newShow && createOptions.length === 1"
+                    (click)="createOptionEmitter.emit(createOptions[0].value)"
+                    class="btn btn-soft-secondary add-btn" type="button"
+                    data-bs-placement="top" data-bs-toggle="tooltip"
+                    title="{{ 'Agregar' | translate }}">
+                    <i class="ri-add-circle-line align-middle"></i>
+                    <span class="d-none d-md-inline-block ms-1">{{ 'Agregar' | translate }}</span>
+                </button>
                 <button *ngIf="newShow && !createOptions.length" (click)="openPopup()"
                     class="btn btn-soft-secondary add-btn" data-bs-placement="top"
                     data-bs-toggle="tooltip" title="{{ 'Agregar' | translate }}">
