@@ -24,9 +24,9 @@ import { ReservationConflictService } from './reservation-conflict.service';
 import { SystemConfigurationService } from 'src/app/core/services/api/system-configuration.service';
 import { obtenerDescripcionTipoCobro } from 'src/app/core/constants/TipoCobro';
 import {
-  obtenerHorasValidacionPago,
-  obtenerValidacionPagoConUnidad,
-  obtenerValorConfiguracionConUnidad
+  getPaymentValidationHours,
+  getPaymentValidationWithUnit,
+  getConfigurationValueWithUnit
 } from 'src/app/core/utils/configuracion-sistema.util';
 
 interface PuntualSchedule {
@@ -103,7 +103,7 @@ export class BookingDetailsComponent implements OnInit, OnDestroy {
 
   systemConfigList: { [key: string]: ConfiguracionSistema } = {};
   get HorasValidacionPago(): number | undefined {
-    return obtenerHorasValidacionPago(
+    return getPaymentValidationHours(
       this.systemConfigList,
       this.bookingType,
       this.bookingState.tarifa?.tipoCobro
@@ -164,7 +164,7 @@ export class BookingDetailsComponent implements OnInit, OnDestroy {
   }
 
   get paymentValidationDisplay(): string | undefined {
-    return obtenerValidacionPagoConUnidad(
+    return getPaymentValidationWithUnit(
       this.systemConfigList,
       this.bookingType,
       this.bookingState.tarifa?.tipoCobro
@@ -419,7 +419,7 @@ export class BookingDetailsComponent implements OnInit, OnDestroy {
   }
 
   private getConfigValueDisplay(clave: ClaveConfiguracion): string | undefined {
-    return obtenerValorConfiguracionConUnidad(this.systemConfigList, clave);
+    return getConfigurationValueWithUnit(this.systemConfigList, clave);
   }
 
   private getActiveNumericConfig(clave: ClaveConfiguracion): number | undefined {

@@ -9,8 +9,8 @@ export interface ReservaBorderouxTalonario {
   fechaCreacion?: Date | string;
   serieTalonario?: string | null;
   precioBoleta: number;
-  numeroInicial: number;
-  numeroFinal: number;
+  numeroInicial?: number | null;
+  numeroFinal?: number | null;
   cantidad?: number;
   cantidadAnuladas?: number;
   cantidadVendida?: number;

@@ -14,7 +14,7 @@
             
             <!-- Main title and info -->
             <div class="col-md-6 col-12">
-                <h6 class="mb-0">{{ bookingType === 'borderoux' ? 'Ticket Liquidación Borderoux' : 'Ticket Reserva: ' + (reservationData.campoDeportivoDto?.complejoDto?.nombre || 'Sin complejo') }}</h6>
+                <h6 class="mb-0">{{ bookingType === 'borderoux' ? 'Liquidación Borderoux' : 'Ticket Reserva: ' + (reservationData.campoDeportivoDto?.complejoDto?.nombre || 'Sin complejo') }}</h6>
                 <small class="text-muted" *ngIf="reservationData">
                     Tipo: {{bookingType === 'borderoux' ? 'Liquidación Borderoux' : reservationData.tipoReserva}}
                     <ng-container *ngIf="bookingType !== 'borderoux' && reservationData.tarifaDto?.tipoCobro">

@@ -2,11 +2,11 @@
 <div [ngClass]="esPagina ? 'card-body' : 'modal-body'">
   <div class="card mb-3">
     <div class="card-header bg-light py-2 px-3">
-      <h6 class="mb-0">Datos de la liquidación</h6>
+      <h6 class="mb-0">{{ esPuntualResagada ? 'Datos del registro semanal' : 'Datos de la liquidación' }}</h6>
     </div>
-    <div class="card-body py-2 px-3">
+    <div class="card-body p-2">
       <div class="row g-2">
-        <div class="col-md-6">
+        <div class="col-md-4">
           <label class="form-label mb-1">Organización *</label>
           <ng-container *ngIf="!soloLectura; else organizacionLectura">
             <select class="form-select" [ngModel]="organizacionUuid"
@@ -26,8 +26,7 @@
             </div>
           </ng-template>
         </div>
-
-        <div class="col-md-6">
+        <div class="col-md-4">
           <label class="form-label mb-1">Contribuyente responsable *</label>
           <ng-container *ngIf="!soloLectura && !esContribuyente; else responsableLectura">
             <select class="form-select" [(ngModel)]="responsableUuid"
@@ -52,10 +51,9 @@
             <div class="form-control bg-light">{{ responsableNombre || '-' }}</div>
           </ng-template>
         </div>
-
-        <div class="col-md-6">
+        <div class="col-md-4" *ngIf="!esPuntualResagada">
           <label class="form-label mb-1">Porcentaje Borderoux *</label>
-          <div class="input-group" *ngIf="puedeEditarPorcentaje; else porcentajePredefinido">
+          <div class="input-group" *ngIf="!this.esContribuyente; else porcentajePredefinido">
             <input type="number" class="form-control" min="0.01" max="100" step="0.01"
                    [(ngModel)]="porcentaje" [disabled]="soloLectura"
                    (blur)="onPorcentajeBlur()"
@@ -87,8 +85,7 @@
             {{ porcentajeError }}
           </div>
         </div>
-
-        <div class="col-md-6">
+        <!-- <div class="col-md-6">
           <label class="form-label mb-1">Resumen</label>
           <div class="border rounded p-2 bg-light">
             <div class="d-flex justify-content-between">
@@ -108,30 +105,105 @@
               <strong>{{ formatearMonto(totalLiquidacion) }} Bs.</strong>
             </div>
           </div>
+        </div> -->
+      </div>
+    </div>
+  </div>
+
+  <div class="card mb-3" *ngIf="esPuntualResagada">
+    <div class="card-header bg-light py-2 px-3">
+      <h6 class="mb-0">Complejo y tarifa del registro</h6>
+    </div>
+    <div class="card-body p-2">
+      <div class="row g-2 align-items-end">
+        <div class="col-12 col-md-6 col-lg-3">
+          <label class="form-label mb-1">Complejo deportivo *</label>
+          <select *ngIf="!soloLectura; else lateComplexReadOnly" class="form-select"
+                  [ngModel]="lateComplexUuid" (ngModelChange)="onLateComplexChange($event)">
+            <option value="">Seleccione un complejo</option>
+            <option *ngFor="let complex of complejosList" [value]="complex.uuid">
+              {{ complex.nombre }}
+            </option>
+          </select>
+          <ng-template #lateComplexReadOnly>
+            <div class="form-control bg-light">
+              {{ actividades.length ? actividades[0].complejoNombre : 'Complejo no disponible' }}
+            </div>
+          </ng-template>
+        </div>
+        <div class="col-12 col-md-6 col-lg-3">
+          <label class="form-label mb-1">Tarifa por hora *</label>
+          <select *ngIf="!soloLectura; else lateTariffReadOnly" class="form-select"
+                  [ngModel]="lateTariffUuid" (ngModelChange)="onLateTariffChange($event)"
+                  [disabled]="isLoadingLateFields || !lateComplexUuid || !complexTariffOptions.length">
+            <option value="">Seleccione una tarifa de los campos del complejo</option>
+            <option *ngFor="let option of complexTariffOptions" [value]="option.uuid">
+              {{ getTariffOptionLabel(option) }}
+            </option>
+          </select>
+          <ng-template #lateTariffReadOnly>
+            <div class="form-control bg-light">
+              {{ row?.tarifaDto?.descripcion || 'Tarifa por hora' }}
+              <span *ngIf="row?.tarifaDto?.precioBase !== undefined">
+                · {{ formatearMonto(row?.tarifaDto?.precioBase) }} Bs./hora
+              </span>
+            </div>
+          </ng-template>
+          <small class="text-muted" *ngIf="!soloLectura && lateComplexUuid && isLoadingLateFields">
+            Cargando los campos y sus tarifas...
+          </small>
+          <small class="text-muted" *ngIf="!soloLectura && lateComplexUuid && !isLoadingLateFields && lateFieldsLoadFailed">
+            No se pudieron cargar las tarifas de este complejo. Verifique sus permisos para consultar campos deportivos.
+          </small>
+          <small class="text-muted" *ngIf="!soloLectura && lateComplexUuid && !isLoadingLateFields
+              && !lateFieldsLoadFailed && !complexTariffOptions.length">
+            Este complejo no tiene tarifas por hora configuradas en sus campos.
+          </small>
+        </div>
+        <div class="col-6 col-lg-2" *ngIf="!soloLectura">
+          <label class="form-label mb-1">Desde *</label>
+          <input type="date" class="form-control" [(ngModel)]="intervalStartDate">
+        </div>
+        <div class="col-6 col-lg-2" *ngIf="!soloLectura">
+          <label class="form-label mb-1">Hasta *</label>
+          <input type="date" class="form-control" [(ngModel)]="intervalEndDate">
+        </div>
+        <div class="col-12 col-lg-2" *ngIf="!soloLectura">
+          <button type="button" class="btn btn-primary w-100"
+                  (click)="generarDiasDelIntervalo()">
+            Generar días
+          </button>
         </div>
       </div>
     </div>
   </div>
 
   <div class="d-flex justify-content-between align-items-center mb-2">
-    <h6 class="mb-0">Actividades y talonarios</h6>
-    <button type="button" class="btn btn-soft-primary btn-sm" *ngIf="!soloLectura" (click)="agregarActividad()">
-      <i class="ri-add-line me-1"></i>Agregar actividad
+    <h6 class="mb-0">{{ esPuntualResagada ? 'Reservas por día' : 'Actividades y talonarios' }}</h6>
+    <button type="button" class="btn btn-soft-primary btn-sm"
+            *ngIf="!soloLectura"
+            (click)="agregarActividad()">
+      <i class="ri-add-line me-1"></i>{{ esPuntualResagada ? 'Agregar día' : 'Agregar actividad' }}
     </button>
   </div>
 
-  <div class="card mb-3" *ngFor="let actividad of actividades; let ai = index">
+  <div class="card mb-2" *ngFor="let actividad of actividades; let ai = index">
     <div class="card-header bg-light py-2 px-3 d-flex justify-content-between align-items-center">
-      <h6 class="mb-0">Actividad {{ ai + 1 }}</h6>
+      <h6 class="mb-0">
+        {{ esPuntualResagada ? 'Día' : 'Actividad' }} {{ ai + 1 }}
+        <span *ngIf="esPuntualResagada && actividad.fechaActividad" class="text-muted fw-normal">
+          · {{ actividad.fechaActividad }}
+        </span>
+      </h6>
       <button type="button" class="btn btn-link text-danger btn-sm p-0" *ngIf="!soloLectura"
               (click)="quitarActividad(ai)">
         <i class="ri-delete-bin-line me-1"></i>Quitar
       </button>
     </div>
     <div class="card-body py-2 px-3">
-      <div class="row g-2">
-        <div class="col-md-3">
-          <label class="form-label mb-1">Fecha de actividad *</label>
+      <div class="row g-2" *ngIf="!esPuntualResagada">
+        <div [ngClass]="actividad.mostrarSelectorCampo || soloLectura ? 'col-md-2' : 'col-md-3'">
+          <label class="form-label mb-1">{{ esPuntualResagada ? 'Fecha de uso' : 'Fecha de actividad' }} *</label>
           <input type="date" class="form-control" [(ngModel)]="actividad.fechaActividad"
                  [disabled]="soloLectura" #activityDateControl="ngModel"
                  [class.is-invalid]="!soloLectura && activityDateControl.touched && !actividad.fechaActividad"
@@ -141,26 +213,49 @@
             Ingrese la fecha de la actividad.
           </div>
         </div>
-        <div class="col-md-4">
+        <div [ngClass]="actividad.mostrarSelectorCampo || soloLectura ? 'col-md-3' : 'col-md-4'">
           <label class="form-label mb-1">Complejo deportivo *</label>
           <div class="form-control bg-light" *ngIf="soloLectura; else complejoSelect">
             {{ actividad.complejoNombre || 'Complejo no disponible para este registro histórico' }}
           </div>
           <ng-template #complejoSelect>
-            <select class="form-select" [(ngModel)]="actividad.complejoUuid" [disabled]="soloLectura"
-                    #activityComplexControl="ngModel"
-                    [class.is-invalid]="!soloLectura && activityComplexControl.touched && !actividad.complejoUuid"
-                    [attr.aria-invalid]="!soloLectura && activityComplexControl.touched && !actividad.complejoUuid">
-              <option value="">Seleccione un complejo</option>
-              <option *ngFor="let complejo of complejosList" [value]="complejo.uuid">
-                {{ complejo.nombre }}
-              </option>
-            </select>
+            <div class="input-group">
+              <select class="form-select" [(ngModel)]="actividad.complejoUuid"
+                      (ngModelChange)="onComplejoChange(actividad, $event)" [disabled]="soloLectura"
+                      #activityComplexControl="ngModel"
+                      [class.is-invalid]="!soloLectura && activityComplexControl.touched && !actividad.complejoUuid"
+                      [attr.aria-invalid]="!soloLectura && activityComplexControl.touched && !actividad.complejoUuid">
+                <option value="">Seleccione un complejo</option>
+                <option *ngFor="let complejo of complejosList" [value]="complejo.uuid">
+                  {{ complejo.nombre }}
+                </option>
+              </select>
+              <button type="button" class="btn btn-outline-primary"
+                      [attr.aria-expanded]="actividad.mostrarSelectorCampo"
+                      [attr.aria-label]="actividad.mostrarSelectorCampo ? 'Ocultar selector de campo deportivo' : 'Mostrar selector de campo deportivo'"
+                      [title]="actividad.mostrarSelectorCampo ? 'Ocultar campo deportivo' : 'Seleccionar campo deportivo'"
+                      (click)="actividad.mostrarSelectorCampo = !actividad.mostrarSelectorCampo">
+                <i class="ri-football-line me-1"></i>Campo
+              </button>
+            </div>
             <div class="invalid-feedback d-block"
                  *ngIf="!soloLectura && activityComplexControl.touched && !actividad.complejoUuid">
               Seleccione el complejo deportivo.
             </div>
           </ng-template>
+        </div>
+        <div *ngIf="actividad.mostrarSelectorCampo || soloLectura" class="col-md-2">
+          <label class="form-label mb-1">Campo deportivo</label>
+          <div class="form-control bg-light" *ngIf="soloLectura">
+            {{ actividad.campoNombre || 'Sin campo seleccionado' }}
+          </div>
+          <select *ngIf="!soloLectura" class="form-select" [(ngModel)]="actividad.campoUuid"
+                  [disabled]="!actividad.complejoUuid">
+            <option value="">Sin campo</option>
+            <option *ngFor="let campo of camposDisponibles(actividad)" [value]="campo.uuid">
+              {{ campo.nombre }}
+            </option>
+          </select>
         </div>
         <div class="col-md-2">
           <label class="form-label mb-1">Categoría</label>
@@ -172,9 +267,87 @@
           </select>
         </div>
         <div class="col-md-3">
-          <label class="form-label mb-1">Observaciones</label>
-          <input type="text" class="form-control" [(ngModel)]="actividad.observaciones"
-                 [disabled]="soloLectura" placeholder="Opcional">
+          <label class="form-label mb-1">Observaciones *</label>
+          <textarea class="form-control" rows="1" maxlength="500"
+                    [(ngModel)]="actividad.observaciones" [disabled]="soloLectura"
+                    #activityObservationsControl="ngModel"
+                    [class.is-invalid]="!soloLectura && activityObservationsControl.touched && getObservacionesError(actividad)"
+                    [attr.aria-invalid]="!soloLectura && activityObservationsControl.touched && !!getObservacionesError(actividad)"
+                    placeholder="Mínimo 10 y máximo 500 caracteres"></textarea>
+          <div class="invalid-feedback d-block"
+               *ngIf="!soloLectura && activityObservationsControl.touched && getObservacionesError(actividad)">
+            {{ getObservacionesError(actividad) }}
+          </div>
+          <!-- <small class="text-muted">{{ actividad.observaciones.length || 0 }} / 500 · Se enviará a RUAT</small> -->
+        </div>
+      </div>
+
+      <div class="row g-2" *ngIf="esPuntualResagada">
+        <div [ngClass]="actividad.mostrarSelectorCampo || soloLectura ? 'col-md-2' : 'col-md-3'">
+          <label class="form-label mb-1">Fecha de uso *</label>
+          <input type="date" class="form-control" [(ngModel)]="actividad.fechaActividad"
+                 [disabled]="soloLectura" #lateActivityDateControl="ngModel"
+                 [class.is-invalid]="!soloLectura && lateActivityDateControl.touched && !actividad.fechaActividad"
+                 [attr.aria-invalid]="!soloLectura && lateActivityDateControl.touched && !actividad.fechaActividad">
+          <div class="invalid-feedback d-block"
+               *ngIf="!soloLectura && lateActivityDateControl.touched && !actividad.fechaActividad">
+            Ingrese la fecha de uso.
+          </div>
+        </div>
+        <div [ngClass]="actividad.mostrarSelectorCampo || soloLectura ? 'col-md-3' : 'col-md-4'">
+          <label class="form-label mb-1">Complejo deportivo *</label>
+          <div class="form-control bg-light" *ngIf="soloLectura; else lateComplexInput">
+            {{ actividad.complejoNombre || 'Complejo no seleccionado' }}
+          </div>
+          <ng-template #lateComplexInput>
+            <div class="input-group">
+              <div class="form-control bg-light">
+                {{ actividad.complejoNombre || 'Seleccione un complejo' }}
+              </div>
+              <button type="button" class="btn btn-outline-primary"
+                      [attr.aria-expanded]="actividad.mostrarSelectorCampo"
+                      [attr.aria-label]="actividad.mostrarSelectorCampo ? 'Ocultar selector de campo deportivo' : 'Mostrar selector de campo deportivo'"
+                      [title]="actividad.mostrarSelectorCampo ? 'Ocultar campo deportivo' : 'Seleccionar campo deportivo'"
+                      (click)="actividad.mostrarSelectorCampo = !actividad.mostrarSelectorCampo">
+                <i class="ri-football-line me-1"></i>Campo
+              </button>
+            </div>
+          </ng-template>
+        </div>
+        <div *ngIf="actividad.mostrarSelectorCampo || soloLectura" class="col-md-2">
+          <label class="form-label mb-1">Campo deportivo</label>
+          <div class="form-control bg-light" *ngIf="soloLectura">
+            {{ actividad.campoNombre || 'Sin campo seleccionado' }}
+          </div>
+          <select *ngIf="!soloLectura" class="form-select" [(ngModel)]="actividad.campoUuid"
+                  [disabled]="isLoadingLateFields || !actividad.complejoUuid">
+            <option value="">Sin campo</option>
+            <option *ngFor="let field of camposDisponibles(actividad)" [value]="field.uuid">
+              {{ field.nombre }}
+            </option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label mb-1">Categoría</label>
+          <select class="form-select" [(ngModel)]="actividad.categoriaUuid" [disabled]="soloLectura">
+            <option value="">Sin categoría</option>
+            <option *ngFor="let category of categoriasList" [value]="category.uuid">
+              {{ category.nombre }}
+            </option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label mb-1">Observaciones *</label>
+          <textarea class="form-control" rows="1" maxlength="500"
+                    [(ngModel)]="actividad.observaciones" [disabled]="soloLectura"
+                    #lateActivityObservationsControl="ngModel"
+                    [class.is-invalid]="!soloLectura && lateActivityObservationsControl.touched && getObservacionesError(actividad)"
+                    [attr.aria-invalid]="!soloLectura && lateActivityObservationsControl.touched && !!getObservacionesError(actividad)"
+                    placeholder="Mínimo 10 y máximo 500 caracteres"></textarea>
+          <div class="invalid-feedback d-block"
+               *ngIf="!soloLectura && lateActivityObservationsControl.touched && getObservacionesError(actividad)">
+            {{ getObservacionesError(actividad) }}
+          </div>
         </div>
       </div>
 
@@ -182,25 +355,31 @@
         <table class="table table-sm align-middle mb-0">
           <thead class="table-light">
             <tr>
-              <th style="min-width: 120px;">Serie / talonario</th>
-              <th style="min-width: 120px;">Precio boleta (Bs.)</th>
-              <th style="min-width: 100px;">Nro. inicial</th>
-              <th style="min-width: 100px;">Nro. final</th>
-              <th class="text-end">Anuladas</th>
-              <th class="text-end">Vendidas</th>
-              <th class="text-end">Total vendido</th>
-              <th class="text-end">Monto Borderoux</th>
+              <th *ngIf="mostrarCamposOpcionalesTalonario" style="min-width: 120px;">Serie</th>
+              <th style="min-width: 120px;">{{ esPuntualResagada ? 'Precio por hora (Bs.)' : 'Precio boleta (Bs.)' }} *</th>
+              <th *ngIf="mostrarCamposOpcionalesTalonario" style="min-width: 100px;">Nro. inicial</th>
+              <th *ngIf="mostrarCamposOpcionalesTalonario" style="min-width: 100px;">Nro. final</th>
+              <th *ngIf="mostrarCamposOpcionalesTalonario" class="text-end">Anuladas</th>
+              <th class="text-end">{{ esPuntualResagada ? 'Total horas *' : 'Boletas vendidas *' }}</th>
+              <th class="text-end">{{ esPuntualResagada ? 'Monto total' : 'Venta bruta' }}</th>
+              <th *ngIf="!esPuntualResagada" class="text-end">Total Borderoux</th>
               <th *ngIf="!soloLectura"></th>
             </tr>
           </thead>
           <tbody>
             <tr *ngFor="let talonario of actividad.talonarios; let ti = index">
-              <td>
+              <td *ngIf="mostrarCamposOpcionalesTalonario">
                 <input type="text" class="form-control form-control-sm" maxlength="100"
                        [(ngModel)]="talonario.serieTalonario" [disabled]="soloLectura" placeholder="Opcional">
               </td>
+              <td *ngIf="esPuntualResagada; else borderouxPriceInput">
+                <div class="form-control form-control-sm bg-light text-end">
+                  {{ formatearMonto(talonario.precioBoleta) }}
+                </div>
+              </td>
+              <ng-template #borderouxPriceInput>
               <td>
-                <input type="number" class="form-control form-control-sm" min="0" step="0.01"
+                <input type="number" class="form-control form-control-sm" [min]="esPuntualResagada ? 0.01 : 0" step="0.01"
                        [(ngModel)]="talonario.precioBoleta" [disabled]="soloLectura"
                        #priceControl="ngModel"
                        [class.is-invalid]="!soloLectura && priceControl.touched && getTalonarioFieldError(talonario, 'precioBoleta')"
@@ -210,7 +389,8 @@
                   {{ getTalonarioFieldError(talonario, 'precioBoleta') }}
                 </div>
               </td>
-              <td>
+              </ng-template>
+              <td *ngIf="mostrarCamposOpcionalesTalonario">
                 <input type="number" class="form-control form-control-sm" min="0" step="1"
                        [(ngModel)]="talonario.numeroInicial" [disabled]="soloLectura"
                        #initialNumberControl="ngModel"
@@ -221,7 +401,7 @@
                   {{ getTalonarioFieldError(talonario, 'numeroInicial') }}
                 </div>
               </td>
-              <td>
+              <td *ngIf="mostrarCamposOpcionalesTalonario">
                 <input type="number" class="form-control form-control-sm" min="0" step="1"
                        [(ngModel)]="talonario.numeroFinal" [disabled]="soloLectura"
                        #finalNumberControl="ngModel"
@@ -232,23 +412,37 @@
                   {{ getTalonarioFieldError(talonario, 'numeroFinal') }}
                 </div>
               </td>
-               <td>
-                 <input type="number" class="form-control form-control-sm" min="0" step="1"
-                        [(ngModel)]="talonario.cantidadAnuladas" [disabled]="soloLectura"
-                        #annulledCountControl="ngModel"
-                        [class.is-invalid]="!soloLectura && annulledCountControl.touched && getTalonarioFieldError(talonario, 'cantidadAnuladas')"
-                        [attr.aria-invalid]="!soloLectura && annulledCountControl.touched && !!getTalonarioFieldError(talonario, 'cantidadAnuladas')">
-                 <div class="invalid-feedback d-block"
-                      *ngIf="!soloLectura && annulledCountControl.touched && getTalonarioFieldError(talonario, 'cantidadAnuladas')">
-                   {{ getTalonarioFieldError(talonario, 'cantidadAnuladas') }}
-                 </div>
-               </td>
-               <td class="text-end">{{ cantidadVendida(talonario) }}</td>
-               <td class="text-end">{{ formatearMonto(totalBoletas(talonario)) }}</td>
-              <td class="text-end fw-semibold">{{ formatearMonto(montoBorderoux(talonario)) }}</td>
-              <td *ngIf="!soloLectura" class="text-end">
+              <td *ngIf="mostrarCamposOpcionalesTalonario">
+                <input type="number" class="form-control form-control-sm" min="0" step="1"
+                       [(ngModel)]="talonario.cantidadAnuladas" [disabled]="soloLectura"
+                       #annulledCountControl="ngModel"
+                       [class.is-invalid]="!soloLectura && annulledCountControl.touched && getTalonarioFieldError(talonario, 'cantidadAnuladas')"
+                       [attr.aria-invalid]="!soloLectura && annulledCountControl.touched && !!getTalonarioFieldError(talonario, 'cantidadAnuladas')">
+                <div class="invalid-feedback d-block"
+                     *ngIf="!soloLectura && annulledCountControl.touched && getTalonarioFieldError(talonario, 'cantidadAnuladas')">
+                  {{ getTalonarioFieldError(talonario, 'cantidadAnuladas') }}
+                </div>
+              </td>
+              <td class="text-end">
+                <ng-container *ngIf="requiereCantidadVendidaManual(talonario); else calculatedSoldCount">
+                  <input type="number" class="form-control form-control-sm text-end" min="0" step="1"
+                         [(ngModel)]="talonario.cantidadVendidaManual" [disabled]="soloLectura"
+                         [min]="esPuntualResagada ? 1 : 0"
+                         #soldCountControl="ngModel"
+                         [class.is-invalid]="!soloLectura && soldCountControl.touched && getTalonarioFieldError(talonario, 'cantidadVendidaManual')"
+                         [attr.aria-invalid]="!soloLectura && soldCountControl.touched && !!getTalonarioFieldError(talonario, 'cantidadVendidaManual')">
+                  <div class="invalid-feedback d-block"
+                       *ngIf="!soloLectura && soldCountControl.touched && getTalonarioFieldError(talonario, 'cantidadVendidaManual')">
+                    {{ getTalonarioFieldError(talonario, 'cantidadVendidaManual') }}
+                  </div>
+                </ng-container>
+                <ng-template #calculatedSoldCount>{{ cantidadVendida(talonario) }}</ng-template>
+              </td>
+              <td class="text-end" *ngIf="!esPuntualResagada">{{ formatearMonto(totalBoletas(talonario)) }}</td>
+              <td class="text-end fw-semibold">{{ formatearMonto(esPuntualResagada ? totalBoletas(talonario) : montoBorderoux(talonario)) }}</td>
+              <td *ngIf="!soloLectura && !esPuntualResagada" class="text-end">
                 <button type="button" class="btn btn-link text-danger btn-sm p-0"
-                        title="Quitar talonario" (click)="quitarTalonario(actividad, ti)">
+                        [title]="esPuntualResagada ? 'Quitar detalle' : 'Quitar talonario'" (click)="quitarTalonario(actividad, ti)">
                   <i class="ri-delete-bin-line"></i>
                 </button>
               </td>
@@ -257,18 +451,23 @@
         </table>
       </div>
 
-      <div class="d-flex justify-content-between align-items-center mt-2">
-        <button type="button" class="btn btn-outline-primary btn-sm" *ngIf="!soloLectura"
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
+        <button type="button" class="btn btn-outline-primary btn-sm" *ngIf="!soloLectura && !esPuntualResagada"
                 (click)="agregarTalonario(actividad)">
-          <i class="ri-add-line me-1"></i>Agregar talonario
+          <i class="ri-add-line me-1"></i>{{ esPuntualResagada ? 'Agregar detalle' : 'Agregar talonario' }}
         </button>
-        <span class="fw-semibold">Subtotal actividad: {{ formatearMonto(subtotalActividad(actividad)) }} Bs.</span>
+        <button type="button" class="btn btn-outline-secondary btn-sm"
+                (click)="mostrarCamposOpcionalesTalonario = !mostrarCamposOpcionalesTalonario">
+          <i [ngClass]="mostrarCamposOpcionalesTalonario ? 'ri-eye-off-line' : 'ri-eye-line'" class="me-1"></i>
+          {{ mostrarCamposOpcionalesTalonario ? 'Ocultar campos opcionales' : 'Mostrar campos opcionales' }}
+        </button>
+        <span class="fw-semibold">{{ esPuntualResagada ? 'Subtotal del día' : 'Subtotal actividad' }}: {{ formatearMonto(subtotalActividad(actividad)) }} Bs.</span>
       </div>
     </div>
   </div>
 
   <div class="alert alert-info d-flex justify-content-between align-items-center mb-0">
-    <span class="fw-semibold">Total a liquidar</span>
+    <span class="fw-semibold">{{ esPuntualResagada ? 'Total del periodo' : 'Total a liquidar' }}</span>
     <span class="fs-5 fw-bold">{{ formatearMonto(totalLiquidacion) }} Bs.</span>
   </div>
 </div>
@@ -279,11 +478,11 @@
     {{ soloLectura ? 'Cerrar' : 'Cancelar' }}
   </button>
   <small class="text-muted me-auto" *ngIf="!soloLectura && !puedeGuardar">
-    Complete los campos obligatorios; los errores aparecen al salir de cada campo.
+    Complete los campos obligatorios.
   </small>
   <button type="button" class="btn btn-primary" *ngIf="!soloLectura"
           [disabled]="isLoading || !puedeGuardar" (click)="guardar()">
-    {{ isLoading ? 'Registrando...' : 'Registrar liquidación' }}
+    {{ isLoading ? 'Registrando...' : (esPuntualResagada ? 'Registrar puntuales rezagadas' : 'Registrar liquidación') }}
   </button>
 </div>
 </ng-template>
@@ -292,7 +491,7 @@
   <div class="content">
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
       <div>
-        <h4 class="mb-1">Nueva registro Borderoux</h4>
+        <h4 class="mb-1">{{ esPuntualResagada ? 'Registro de puntuales rezagadas' : 'Registro Borderoux' }}</h4>
         <!-- <p class="text-muted mb-0">  </p> -->
       </div>
       <button type="button" class="btn btn-light" [disabled]="isLoading" (click)="cancel()">
@@ -315,9 +514,9 @@
 <ng-template #modalView>
   <div class="modal-header">
     <div>
-      <h5 class="modal-title mb-1">Liquidación Borderoux</h5>
+      <h5 class="modal-title mb-1">{{ esPuntualResagada ? 'Registro de puntuales rezagadas' : 'Liquidación Borderoux' }}</h5>
       <small class="text-muted">
-        Registro posterior a la actividad. Declare únicamente el rango vendido; las boletas anuladas se descuentan del cálculo.
+        Registro posterior a la actividad. Declare el rango de boletas o ingrese manualmente la cantidad vendida; las boletas anuladas se descuentan del rango.
       </small>
     </div>
     <button type="button" class="btn-close" aria-label="Cerrar" (click)="cancel()"></button>

@@ -1,6 +1,6 @@
 import { TokenStorageService } from 'src/app/core/services/token-storage.service';
 import { ConfiguracionSistema } from 'src/app/core/models/configuracionSistema.model';
-import { obtenerValorNumericoConfiguracion } from 'src/app/core/utils/configuracion-sistema.util';
+import { getNumericConfigurationValue } from 'src/app/core/utils/configuracion-sistema.util';
 import { ClaveConfiguracion } from 'src/app/core/constants/Configurations';
 import { Component, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -53,7 +53,7 @@ export class FaqsComponent implements OnInit {
   }
 
   deadlineText(key: ClaveConfiguracion): string {
-    const value = obtenerValorNumericoConfiguracion(this.systemConfigs, key);
+    const value = getNumericConfigurationValue(this.systemConfigs, key);
     return value !== undefined && value > 0 ? `${Math.trunc(value)} horas`
       : 'Consulte la fecha límite indicada en su reserva.';
   }

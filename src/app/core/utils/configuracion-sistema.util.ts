@@ -1,14 +1,14 @@
 import { ClaveConfiguracion } from '../constants/Configurations';
 import { ConfiguracionSistema } from '../models/configuracionSistema.model';
 
-type TipoReservaPago = 'puntual' | 'recurrente' | string | undefined;
-type TipoCobroPago = string | undefined;
+type ReservationPaymentType = 'puntual' | 'recurrente' | string | undefined;
+type PaymentCollectionType = string | undefined;
 
-export function obtenerValorNumericoConfiguracion(
-  configs: { [key: string]: ConfiguracionSistema },
-  clave: ClaveConfiguracion
+export function getNumericConfigurationValue(
+  configurations: { [key: string]: ConfiguracionSistema },
+  key: ClaveConfiguracion
 ): number | undefined {
-  const config = configs[clave];
+  const config = configurations[key];
   if (!config || config.activo !== true) {
     return undefined;
   }
@@ -16,12 +16,12 @@ export function obtenerValorNumericoConfiguracion(
   return value === null || value === undefined ? undefined : value;
 }
 
-export function obtenerValorConfiguracionConUnidad(
-  configs: { [key: string]: ConfiguracionSistema },
-  clave: ClaveConfiguracion
+export function getConfigurationValueWithUnit(
+  configurations: { [key: string]: ConfiguracionSistema },
+  key: ClaveConfiguracion
 ): string | undefined {
-  const config = configs[clave];
-  const value = obtenerValorNumericoConfiguracion(configs, clave);
+  const config = configurations[key];
+  const value = getNumericConfigurationValue(configurations, key);
 
   if (value === undefined) {
     return undefined;
@@ -31,35 +31,35 @@ export function obtenerValorConfiguracionConUnidad(
 }
 
 export function getPaymentValidationKey(
-  tipoReserva: TipoReservaPago,
-  tipoCobro: TipoCobroPago
+  reservationType: ReservationPaymentType,
+  collectionType: PaymentCollectionType
 ): ClaveConfiguracion {
-  if (tipoReserva === 'recurrente') {
+  if (reservationType === 'recurrente') {
     return ClaveConfiguracion.HORAS_VALIDACION_PAGO_RECURRENTES;
   }
-  if (tipoCobro === 'por_evento') {
+  if (collectionType === 'por_evento') {
     return ClaveConfiguracion.HORAS_VALIDACION_PAGO_EVENTOS;
   }
   return ClaveConfiguracion.HORAS_VALIDACION_PAGO;
 }
 
-export function obtenerHorasValidacionPago(
-  configs: { [key: string]: ConfiguracionSistema },
-  tipoReserva: TipoReservaPago,
-  tipoCobro: TipoCobroPago,
+export function getPaymentValidationHours(
+  configurations: { [key: string]: ConfiguracionSistema },
+  reservationType: ReservationPaymentType,
+  collectionType: PaymentCollectionType,
   fallback = 4
 ): number {
-  const clave = getPaymentValidationKey(tipoReserva, tipoCobro);
-  return obtenerValorNumericoConfiguracion(configs, clave) ?? fallback;
+  const key = getPaymentValidationKey(reservationType, collectionType);
+  return getNumericConfigurationValue(configurations, key) ?? fallback;
 }
 
-export function obtenerValidacionPagoConUnidad(
-  configs: { [key: string]: ConfiguracionSistema },
-  tipoReserva: TipoReservaPago,
-  tipoCobro: TipoCobroPago
+export function getPaymentValidationWithUnit(
+  configurations: { [key: string]: ConfiguracionSistema },
+  reservationType: ReservationPaymentType,
+  collectionType: PaymentCollectionType
 ): string | undefined {
-  return obtenerValorConfiguracionConUnidad(
-    configs,
-    getPaymentValidationKey(tipoReserva, tipoCobro)
+  return getConfigurationValueWithUnit(
+    configurations,
+    getPaymentValidationKey(reservationType, collectionType)
   );
 }

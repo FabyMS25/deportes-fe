@@ -16,6 +16,11 @@ export interface ToggleOption {
   ariaControls: string;
 }
 
+export interface CreateOption {
+  value: string;
+  label: string;
+}
+
 @Component({
   selector: 'app-data-header',
   templateUrl: './data-header.component.html',
@@ -25,6 +30,7 @@ export class DataHeaderComponent {
   @Input() breadcrumbItems: BreadCrumbItem[] = [];
 
   @Output() createEmitter = new EventEmitter();
+  @Output() createOptionEmitter = new EventEmitter<string>();
   @Output() consultEmitter = new EventEmitter();
   @Output() notifyEmitter = new EventEmitter();
   @Output() filterEmitter = new EventEmitter();
@@ -33,6 +39,7 @@ export class DataHeaderComponent {
   @Output() toggleEmitter = new EventEmitter();
 
   @Input() newShow!: boolean;
+  @Input() createOptions: CreateOption[] = [];
   @Input() consultShow!: boolean;
   @Input() notifyShow!: boolean;
   @Input() toggleOptions?: ToggleOption;

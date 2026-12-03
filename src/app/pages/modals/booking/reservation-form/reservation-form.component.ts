@@ -31,7 +31,7 @@ import { ClaveConfiguracion } from 'src/app/core/constants/Configurations';
 import { AuthenticationService } from 'src/app/core/services/auth.service';
 import { ReservationConflictService, TimeRange } from '../reservation-conflict.service';
 import { obtenerDescripcionTipoCobro } from 'src/app/core/constants/TipoCobro';
-import { obtenerHorasValidacionPago } from 'src/app/core/utils/configuracion-sistema.util';
+import { getPaymentValidationHours } from 'src/app/core/utils/configuracion-sistema.util';
 interface PuntualSchedule {
   date: Date;
   start: string;
@@ -142,7 +142,7 @@ export class ReservationFormComponent implements OnInit, OnDestroy {
     return this.bookingType === 'recurrente' && this.selectedTariff?.tipoCobro === 'por_club';
   }
   get validHours(): number {
-    return obtenerHorasValidacionPago(
+    return getPaymentValidationHours(
       this.systemConfigs,
       this.bookingType,
       this.selectedTariff?.tipoCobro

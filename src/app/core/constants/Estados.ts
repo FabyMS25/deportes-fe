@@ -106,7 +106,10 @@ export const StatusUtils = {
         reserva.estadoValidacion === EstadoValidacion.PENDIENTE && permissions.includes('VALIDAR')
         ? { kind: 'reject', label: 'Rechazar solicitud' } : null;
     }
-    if (!permissions.includes('ANULAR') || reserva.estadoValidacion !== EstadoValidacion.APROBADA) return null;
+    if (!(reserva.tipoReserva === 'puntual_resagada'
+      ? permissions.includes('ANULAR-RESAGADO')
+      : permissions.includes('ANULAR')) ||
+      reserva.estadoValidacion !== EstadoValidacion.APROBADA) return null;
     if (reserva.estadoReserva === EstadoReserva.PENDIENTE && hasTax) {
       return { kind: 'annul', label: 'Anular' };
     }

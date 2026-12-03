@@ -30,7 +30,7 @@ import { CityAcronym } from 'src/app/core/constants/Places';
 import { EstadoReserva, EstadoValidacion, EstadoPago, StatusUtils } from 'src/app/core/constants/Estados';
 import { BookingDetailModalComponent } from '../booking-detail-modal/booking-detail-modal.component';
 import { obtenerLabelTipoCobro } from 'src/app/core/constants/TipoCobro';
-import { obtenerHorasValidacionPago } from 'src/app/core/utils/configuracion-sistema.util';
+import { getPaymentValidationHours } from 'src/app/core/utils/configuracion-sistema.util';
 
 @Component({
   selector: 'app-booking-one-time-modal',
@@ -63,7 +63,7 @@ export class BookingOneTimeModalComponent implements OnInit, OnChanges, AfterVie
   systemConfigList: ConfiguracionSistema[] = [];
   get paymentDeadlineHours(): number {
     const configs = Object.fromEntries(this.systemConfigList.map(config => [config.clave, config]));
-    return obtenerHorasValidacionPago(configs, 'puntual', this.row?.reservaDto?.tarifaDto?.tipoCobro);
+    return getPaymentValidationHours(configs, 'puntual', this.row?.reservaDto?.tarifaDto?.tipoCobro);
   }
   EstadoReserva = EstadoReserva;
   EstadoPago = EstadoPago;

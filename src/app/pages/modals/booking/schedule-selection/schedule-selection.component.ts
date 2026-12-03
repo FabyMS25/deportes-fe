@@ -16,8 +16,8 @@ import { ClaveConfiguracion } from 'src/app/core/constants/Configurations';
 import { Reserva } from 'src/app/core/models/reserva.model';
 import { obtenerLabelTipoCobro } from 'src/app/core/constants/TipoCobro';
 import {
-  obtenerValidacionPagoConUnidad,
-  obtenerValorConfiguracionConUnidad
+  getPaymentValidationWithUnit,
+  getConfigurationValueWithUnit
 } from 'src/app/core/utils/configuracion-sistema.util';
 
 interface TimeSlot {
@@ -151,7 +151,7 @@ export class ScheduleSelectionComponent implements OnInit, OnChanges, OnDestroy 
   }  
 
   get paymentValidationDisplay(): string | undefined {
-    return obtenerValidacionPagoConUnidad(
+    return getPaymentValidationWithUnit(
       this.systemConfigs,
       'puntual',
       this.dataTariff?.tipoCobro
@@ -159,7 +159,7 @@ export class ScheduleSelectionComponent implements OnInit, OnChanges, OnDestroy 
   }
 
   private getConfigValueDisplay(clave: ClaveConfiguracion): string | undefined {
-    return obtenerValorConfiguracionConUnidad(this.systemConfigs, clave);
+    return getConfigurationValueWithUnit(this.systemConfigs, clave);
   }
 
   private get isInternalUser(): boolean {

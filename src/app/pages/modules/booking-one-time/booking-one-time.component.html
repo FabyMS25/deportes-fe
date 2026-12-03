@@ -5,12 +5,13 @@
         [breadcrumbItems]="breadCrumbItems"
         [csvItems]="csvExportItems"
         [loadExportItems]="loadExportItems"
-        [csvColumns]="CSV_COLUMNS"
+        [csvColumns]="activeCsvColumns"
+        [createOptions]="createOptions"
         [SelectedItems]="selectedItems"
-        [newShow]="canActivate.includes('CREAR')"
+        [newShow]="createOptions.length > 0"
         [consultShow]="selectedItems.length > 0 && canActivate.includes('CONSULTAR')"
-        [exportShow]="canActivate.includes('VER')"
-        (createEmitter)="addReservation()"
+        [exportShow]="canActivate.includes('VER') || canActivate.includes('VER-RESAGADOS')"
+        (createOptionEmitter)="addReservation($event)"
         (consultEmitter)="openModal(selectedItems,'consult','md')"
     ></app-data-header>
     <div class="card rounded-2">
@@ -20,6 +21,25 @@
                 <p class="text-center"> para reactivar su cuenta comuniquese con el administrador</p>
             </div>
             <div class="row g-2">
+                <div class="col-12">
+                    <div class="btn-group btn-group-sm" role="group" aria-label="Tipo de registro puntual"
+                        *ngIf="canActivate.includes('VER') || canActivate.includes('VER-RESAGADOS')">
+                        <button type="button" class="btn" *ngIf="canActivate.includes('VER')"
+                            [class.btn-primary]="!isPuntualResagada"
+                            [class.btn-outline-primary]="isPuntualResagada"
+                            [attr.aria-pressed]="!isPuntualResagada"
+                            (click)="selectListType('puntual')">
+                            Reservas puntuales
+                        </button>
+                        <button type="button" class="btn" *ngIf="canActivate.includes('VER-RESAGADOS')"
+                            [class.btn-primary]="isPuntualResagada"
+                            [class.btn-outline-primary]="!isPuntualResagada"
+                            [attr.aria-pressed]="isPuntualResagada"
+                            (click)="selectListType('puntual_resagada')">
+                            Puntuales rezagadas
+                        </button>
+                    </div>
+                </div>
                 <div class="col-6 col-sm-3 col-lg-3">
                     <div class="search-box">
                         <input type="text" class="form-control search" name="searchTerm"
@@ -28,7 +48,7 @@
                             <i class="ri-search-line search-icon"></i>
                     </div>
                 </div>            
-                <div class="col-6 col-sm-3 col-lg-3">
+                <div class="col-6 col-sm-3 col-lg-3" *ngIf="!isPuntualResagada">
                     <input type="text" 
                         class="form-control" 
                         mwlFlatpickr 
@@ -42,7 +62,7 @@
                         [altFormat]="'F j, Y'"
                         dateFormat="Y-m-d">
                 </div>
-                <div class="col-6 col-sm-3 col-lg-2">
+                <div class="col-6 col-sm-3 col-lg-2" *ngIf="!isPuntualResagada">
                     <select class="form-control" data-choices data-choices-search-false name="estadoValidacion" id="idEstadoValidacion"
                         [(ngModel)]="filters.estadoValidacion" (ngModelChange)="applyFilters()">
                         <option value="" selected>Estado Validación</option>
@@ -51,7 +71,7 @@
                         </option>
                     </select>
                 </div>
-                <div class="col-6 col-sm-3 col-lg-2">
+                <div class="col-6 col-sm-3 col-lg-2" *ngIf="!isPuntualResagada">
                     <select class="form-control" data-choices data-choices-search-false
                             name="categoria" id="idCategoria" 
                             [(ngModel)]="filters.categoria" (ngModelChange)="applyFilters()">
@@ -61,13 +81,13 @@
                         </option>
                     </select>
                 </div>
-                <div class="col-6 col-sm-3 col-lg-2">
+                <div class="col-6 col-sm-3 col-lg-2" *ngIf="!isPuntualResagada">
                     <select class="form-control" name="tipoContribuyente" [(ngModel)]="filters.tipoContribuyente" (ngModelChange)="applyFilters()">
                         <option value="">Tipo contribuyente</option>
                         <option *ngFor="let option of tipoContribuyenteOptions" [value]="option.value">{{ option.label }}</option>
                     </select>
                 </div>
-                <div class="col-6 col-sm-3 col-lg-2">
+                <div class="col-6 col-sm-3 col-lg-2" *ngIf="!isPuntualResagada">
                     <select class="form-control" name="tipoOrganizacion" [(ngModel)]="filters.tipoOrganizacion" (ngModelChange)="applyFilters()">
                         <option value="">Organización: todas</option>
                         <option *ngFor="let option of tipoOrganizacionOptions" [value]="option.value">{{ option.label }}</option>
@@ -173,14 +193,7 @@
                 (pageChange)="onPageChange($event)"
                 (pageSizeChange)="onPageSizeChange($event)"
                 (sortChange)="onSortChange($event)"
-                [actions]="{
-                    show: canActivate.includes('VER'),
-                    consult: canActivate.includes('CONSULTAR'),
-                    validate: canActivate.includes('VALIDAR'),
-                    edit: canActivate.includes('CAMBIAR-HORARIO'),
-                    process: canActivate.includes('REGISTRAR-NO-SHOW') ? 'No Show' : '',
-                    records: canActivate.includes('GENERAR TICKET'),
-                    closeForRow: closeActionLabel,}"
+                [actions]="tableActions"
                 (showItemEmitter)="openModal($event,'show','lg')"
                 (editItemEmitter)="openModal($event,'edit','lg')"
                 (consultItemEmitter)="openModal($event,'consult','md')"
@@ -188,7 +201,9 @@
                 (closeItemEmitter)="openModal($event,'annularModal','')"
                 (processItemEmitter)="openModal($event,'noShowModal','')"
                 (recordsEmitter)="showTicket($event)"
-                [multiCheck]="canActivate.includes('CREAR')"
+                [multiCheck]="isPuntualResagada
+                    ? canActivate.includes('CONSULTAR')
+                    : canActivate.includes('CREAR')"
                 (selectedItemEmitter)="getSelectedItems($event)" 
                 [viewMode]="viewMode">
             </app-data-table>

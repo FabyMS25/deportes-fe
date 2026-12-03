@@ -22,6 +22,7 @@ export class BookingBorderouxModalComponent implements OnInit, AfterViewInit {
   @Input() row!: Reserva;
   @Input() selectedRows: Reserva[] = [];
   @Input() canActivate: string[] = [];
+  @Input() isPuntualResagada = false;
   @Output() emitList = new EventEmitter<void>();
   @ViewChild('annularModal') annularModal!: TemplateRef<any>;
   isLoading = false;
@@ -54,7 +55,10 @@ export class BookingBorderouxModalComponent implements OnInit, AfterViewInit {
       return;
     }
     this.isLoadingDetail = true;
-    this.borderouxService.getByUuid(this.row.uuid).subscribe({
+    const request = this.isPuntualResagada
+      ? this.borderouxService.getPuntualResagadaByUuid(this.row.uuid)
+      : this.borderouxService.getByUuid(this.row.uuid);
+    request.subscribe({
       next: detail => {
         this.row = { ...this.row, ...detail };
         this.activities = detail.reservasBorderouxDtoList || [];
@@ -63,7 +67,12 @@ export class BookingBorderouxModalComponent implements OnInit, AfterViewInit {
       error: () => {
         this.activities = this.row?.reservasBorderouxDtoList || [];
         this.isLoadingDetail = false;
-        void Swal.fire({ icon: 'error', text: 'No fue posible cargar el detalle completo de la liquidación Borderoux.' });
+        void Swal.fire({
+          icon: 'error',
+          text: this.isPuntualResagada
+            ? 'No fue posible cargar el detalle de las reservas puntuales rezagadas.'
+            : 'No fue posible cargar el detalle completo de la liquidación Borderoux.'
+        });
       }
     });
   }
@@ -102,7 +111,10 @@ export class BookingBorderouxModalComponent implements OnInit, AfterViewInit {
   }
 
   annul(): void {
-    if (!this.canActivate.includes('ANULAR') || this.closeAction?.kind !== 'annul' ||
+    if (!(this.isPuntualResagada
+      ? this.canActivate.includes('ANULAR-RESAGADO')
+      : this.canActivate.includes('ANULAR')) ||
+        this.closeAction?.kind !== 'annul' ||
         !this.row?.uuid || !this.row.numeroTasa || !this.motivo || this.observation.trim().length < 11 || this.isLoading) return;
     this.isLoading = true;
     this.ruatService.cancelTasa({ numeroTasa: this.row.numeroTasa, motivo: this.motivo, observacion: this.observation }).subscribe({

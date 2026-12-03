@@ -9,11 +9,10 @@ import { UserRole, UserRoleName, UserRoles } from 'src/app/core/constants/UserDa
 import { firstValueFrom, of, Subject } from 'rxjs';
 import { ConfiguracionSistema } from '../models/configuracionSistema.model';
 import { MenuItem } from '../models/menu.model';
-import { permissionActions, hasMenuRoute, resolveMenuRoute } from '../helpers/menu-permissions';
+import { permissionActions, resolveMenuRoute } from '../helpers/menu-permissions';
 import { environment } from 'src/environments/environment';
 import Swal from 'sweetalert2';
 
-const PERMISSION_VERSION = 3;
 const CLIENT_CONFIGURATION_CATEGORIES = new Set([
   'DATOS_REFERENCIA', 'REGLAS_RESERVA', 'POLITICAS_PAGO', 'LIMITES', 'TIMEOUTS'
 ]);
@@ -188,11 +187,8 @@ export class AuthenticationService {
   /**
    * GETTERS
    */
-  hasPermission(resourceRoute: string): string[] {
-    return permissionActions(this.storageService.getMenu(), resourceRoute);
-  }
-  hasRoutePermission(route: string): boolean {
-    return hasMenuRoute(this.storageService.getMenu(), route);
+  hasPermission(route: string): string[] {
+    return permissionActions(this.storageService.getMenu(), route);
   }
   /** Single route-access check: the longest menu route that covers the URL. */
   canAccessRoute(url: string): boolean {
@@ -329,10 +325,6 @@ export class AuthenticationService {
     if (!token) return;
     try {
       const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-      if (payload.permissionVersion !== PERMISSION_VERSION) {
-        void this.handleExpiredSession();
-        return;
-      }
       const delay = payload.exp * 1000 - Date.now();
       if (delay <= 0) {
         void this.handleExpiredSession();

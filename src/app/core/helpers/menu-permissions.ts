@@ -5,9 +5,9 @@ export function flattenPermissions(menu: MenuItem[]): MenuItem[] {
   return (menu || []).flatMap(item => [item, ...flattenPermissions(item.permisoHijoListDto || [])]);
 }
 
-export function permissionActions(menu: MenuItem[], resourceRoute: string): string[] {
+export function permissionActions(menu: MenuItem[], route: string): string[] {
   return [...new Set(flattenPermissions(menu)
-    .filter(item => item.permissionRoute === resourceRoute && !!item.accion)
+    .filter(item => item.permissionRoute === route && !!item.accion)
     .map(item => String(item.accion)))];
 }
 

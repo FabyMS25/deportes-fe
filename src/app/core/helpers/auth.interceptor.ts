@@ -17,6 +17,7 @@ export class AuthInterceptor implements HttpInterceptor {
     const token = this.storage.getToken();
     if (token != null
         && req.url.startsWith(environment.backendUrl)
+        && !req.url.startsWith(`${environment.backendUrl}/auth/login`)
         && !req.headers.has(TOKEN_HEADER_KEY)) {
       const headers = req.headers.set(TOKEN_HEADER_KEY, 'Bearer ' + token);
       authReq = req.clone({ headers });

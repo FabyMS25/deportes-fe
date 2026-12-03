@@ -42,6 +42,8 @@ const routes: Routes = [
   { path: 'reservations/recurrent', component: BookingRecurrentComponent },
   { path: 'reservations/schools', component: BookingPeriodoComponent },
   { path: 'reservations/borderoux/new', component: BorderouxFormComponent },
+  { path: 'reservations/one-time/late/new', component: BorderouxFormComponent,
+    data: { operationType: 'puntual_resagada' } },
   { path: 'reservations/borderoux', component: BookingBorderouxComponent },
   { path: 'reservations/details', component: BookingDetailsComponent },
   { path: 'reservations/schools/new', component: MensualityComponent },

@@ -16,7 +16,6 @@ import { OrganizacionService } from 'src/app/core/services/api/organizacion.serv
 import { EstudianteEscuelaService } from 'src/app/core/services/api/estudianteEscuela.service';
 import { EstadoReserva, EstadoValidacion, EstadoPago, EstadoUsuario, EstadoRuat, EstadoActual, StatusUtils} from 'src/app/core/constants/Estados';
 import { ConfiguracionSistema } from 'src/app/core/models/configuracionSistema.model';
-import { obtenerHorasValidacionPago } from 'src/app/core/utils/configuracion-sistema.util';
 import { EstudianteEscuela } from 'src/app/core/models/EstudianteEscuela.model';
 import { Contribuyente } from 'src/app/core/models/contribuyente.model';
 import { Organizacion } from 'src/app/core/models/organizacion.model';

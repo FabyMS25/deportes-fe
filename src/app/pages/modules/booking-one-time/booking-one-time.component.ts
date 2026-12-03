@@ -2,12 +2,13 @@ import { TipoOrganizacion, FiltroOrganizacionReserva, OrganizacionReservaOptions
 import { UserRoleName, UserRoles } from 'src/app/core/constants/UserData';
 import { Component, OnInit } from '@angular/core';
 import { UntypedFormBuilder } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { NgbModal, NgbNavChangeEvent } from '@ng-bootstrap/ng-bootstrap';
 import Swal from 'sweetalert2';
 
 import { PaginationService } from 'src/app/core/services/pagination.service';
 import { CategoriasService } from 'src/app/core/services/api/categorias.service';
+import { ReservaBorderouxService } from 'src/app/core/services/api/reserva-borderoux.service';
 import { ReservaPuntualFilters, ReservaPuntualService } from 'src/app/core/services/api/reserva-puntual.service';
 import { showReservationRevision } from 'src/app/core/services/api/reserva.service';
 import { EstadoUsuario, StatusUtils, TipoContribuyenteReserva} from 'src/app/core/constants/Estados';
@@ -15,10 +16,12 @@ import { ConfiguracionSistema } from 'src/app/core/models/configuracionSistema.m
 import { Categoria } from 'src/app/core/models/categoria.model';
 import { Contribuyente } from 'src/app/core/models/contribuyente.model';
 import { ReservaPuntual } from 'src/app/core/models/reservaPuntual.model';
+import { Reserva } from 'src/app/core/models/reserva.model';
 import { TicketComponent } from '../reports/ticket/ticket.component';
 import { BookingOneTimeModalComponent } from '../../modals/modal-booking-one-time/modal-booking-one-time.component';
+import { BookingBorderouxModalComponent } from '../../modals/modal-booking-borderoux/modal-booking-borderoux.component';
 import { AuthenticationService } from 'src/app/core/services/auth.service';
-import { CsvColumn } from 'src/app/shared/data-header/data-header.component';
+import { CreateOption, CsvColumn } from 'src/app/shared/data-header/data-header.component';
 import { BreadCrumbItem } from 'src/app/shared/breadcrumbs/breadcrumbs.component';
 
 @Component({
@@ -34,6 +37,9 @@ export class BookingOneTimeComponent implements OnInit {
   viewMode: 'table' | 'cards' = 'table';
   canActivate: string[];
   columnsList: any[] = [];
+  private puntualColumnsList: any[] = [];
+  private puntualResagadaColumnsList: any[] = [];
+  isPuntualResagada = false;
   temp: any[] = [];
   loading: boolean = true;
   serverSidePagination: boolean = true;
@@ -55,6 +61,16 @@ export class BookingOneTimeComponent implements OnInit {
   estadoReservaOptions = StatusUtils.getReservationStatusOptions();
   estadoValidacionOptions = StatusUtils.getEstadoValidacionOptions();
   tipoOrganizacionOptions = OrganizacionReservaOptions;
+  get createOptions(): CreateOption[] {
+    return [
+      ...(this.canActivate.includes('CREAR')
+        ? [{ value: 'puntual', label: 'Reserva puntual' }]
+        : []),
+      ...(this.canActivate.includes('CREAR-RESAGADO')
+        ? [{ value: 'puntual_resagada', label: 'Puntual rezagada' }]
+        : [])
+    ];
+  }
   tipoContribuyenteOptions = [
     { value: TipoContribuyenteReserva.NATURAL, label: 'Persona natural' },
     { value: TipoContribuyenteReserva.JURIDICA, label: 'Persona jurídica' }
@@ -73,8 +89,8 @@ export class BookingOneTimeComponent implements OnInit {
   };
   dateRange: { from: Date, to: Date } | null = null;
   searchResults: any;
-  selectedItems: ReservaPuntual[] = [];
-  csvExportItems: ReservaPuntual[] = [];
+  selectedItems: any[] = [];
+  csvExportItems: any[] = [];
   readonly CSV_COLUMNS: CsvColumn<ReservaPuntual>[] = [
     { header: 'Complejo', value: i => i.reservaDto?.campoDeportivoDto?.complejoDto?.nombre || '-' },
     { header: 'Campo Deportivo', value: i => i.reservaDto?.campoDeportivoDto?.nombre || '-' },
@@ -112,23 +128,67 @@ export class BookingOneTimeComponent implements OnInit {
     { header: 'Fecha Creación', value: i => i.reservaDto?.fechaCreacion ? new Date(i.reservaDto.fechaCreacion).toLocaleDateString() : '-' },
   ];
 
+  readonly PUNTUAL_RESAGADA_CSV_COLUMNS: CsvColumn<Reserva>[] = [
+    { header: 'Número Reserva', value: item => item.numeroReserva || '' },
+    { header: 'Organización', value: item => item.organizacionDto?.nombre || '' },
+    { header: 'Contribuyente', value: item => item.contribuyenteDto?.nombreCompleto || '' },
+    { header: 'Fechas de uso', value: item => this.fechasPuntualResagada(item) },
+    { header: 'Complejos', value: item => this.complejosPuntualResagada(item) },
+    { header: 'Total horas', value: item => this.horasPuntualResagada(item) },
+    { header: 'Monto total', value: item => item.montoTotal || 0 },
+    { header: 'Número Tasa', value: item => item.numeroTasa || '' },
+    { header: 'Estado Reserva', value: item => item.estadoReserva || '' },
+    { header: 'Fecha Creación', value: item => item.fechaCreacion ? new Date(item.fechaCreacion).toLocaleDateString() : '' }
+  ];
+
+  get activeCsvColumns(): CsvColumn<any>[] {
+    return this.isPuntualResagada
+      ? this.PUNTUAL_RESAGADA_CSV_COLUMNS
+      : this.CSV_COLUMNS;
+  }
+
+  get tableActions(): any {
+    if (this.isPuntualResagada) {
+      return {
+        show: this.canActivate.includes('VER-RESAGADOS'),
+        consult: this.canActivate.includes('CONSULTAR'),
+        records: this.canActivate.includes('GENERAR TICKET'),
+        closeForRow: this.closeActionLabel
+      };
+    }
+    return {
+      show: this.canActivate.includes('VER'),
+      consult: this.canActivate.includes('CONSULTAR'),
+      validate: this.canActivate.includes('VALIDAR'),
+      edit: this.canActivate.includes('CAMBIAR-HORARIO'),
+      process: this.canActivate.includes('REGISTRAR-NO-SHOW') ? 'No Show' : '',
+      records: this.canActivate.includes('GENERAR TICKET'),
+      closeForRow: this.closeActionLabel
+    };
+  }
+
 
   constructor(
     private authService: AuthenticationService,
     public paginationService: PaginationService,
+    private route: ActivatedRoute,
     private router: Router,
     public modalService: NgbModal,
     public formBuilder: UntypedFormBuilder,
     private categoriesService: CategoriasService,
     private reservaPuntualService: ReservaPuntualService,
+    private reservaBorderouxService: ReservaBorderouxService,
   ) {
     this.canActivate = this.authService.hasPermission('/reservations/one-time');
   }
 
   async ngOnInit() {
+    const requestedResagadas = this.route.snapshot.queryParamMap.get('view') === 'puntual_resagada';
+    this.isPuntualResagada = this.canActivate.includes('VER-RESAGADOS')
+      && (requestedResagadas || !this.canActivate.includes('VER'));
     this.breadCrumbItems = [
       { label: 'Reservas' },
-      { label: 'Reservas Puntuales', active: true }
+      { label: this.isPuntualResagada ? 'Puntuales rezagadas' : 'Reservas Puntuales', active: true }
     ];
     this.columnsList = [
       { name: 'Número Reserva', prop: 'reservaDto.numeroReserva', nowrap: true, visible: false, sortable: true },
@@ -139,7 +199,7 @@ export class BookingOneTimeComponent implements OnInit {
       { name: 'Categoría', prop: 'categoria', visible: false, tag: true, sortable: true },
 
       { name: 'Clasificador RUAT', prop: 'reservaDto.tarifaDto.clasificadorRuatDto.nombre', visible: false },
-      { name: 'Tipo Cobro', prop: 'reservaDto.tarifaDto.tipoCobro', nowrap: true, visible: true, sortable: true },
+      { name: 'Tipo Cobro', prop: 'reservaDto.tarifaDto.tipoCobro', nowrap: true, visible: false, sortable: true },
 
       { name: 'Fecha Uso', prop: 'fechaUso', date: true, visible: true, sortable: true },
       { name: 'Hora Inicio', prop: 'horaInicio', visible: false },
@@ -166,6 +226,23 @@ export class BookingOneTimeComponent implements OnInit {
       { name: 'Fecha Actualización', prop: 'reservaDto.fechaActualizacion', date: true, visible: false }
     ];
     this.columnsList = this.columnsList.map(column => ({ ...column, sortable: true }));
+    this.puntualColumnsList = this.columnsList;
+    this.puntualResagadaColumnsList = [
+      { name: 'Número Reserva', prop: 'numeroReserva', visible: true, sortable: true, nowrap: true },
+      { name: 'Organización', prop: 'organizacionDto.nombre', visible: false, sortable: true },
+      { name: 'Contribuyente', prop: 'contribuyenteDto.nombreCompleto', visible: true, sortable: true },
+      { name: 'Fechas de uso', prop: 'reservasBorderouxDtoList', visible: false,
+        value: (row: Reserva) => this.fechasPuntualResagada(row) },
+      { name: 'Complejos', prop: 'reservasBorderouxDtoList', visible: true,
+        value: (row: Reserva) => this.complejosPuntualResagada(row) },
+      { name: 'Total horas', prop: 'reservasBorderouxDtoList', visible: true, number: true,
+        value: (row: Reserva) => this.horasPuntualResagada(row) },
+      { name: 'Monto total', prop: 'montoTotal', visible: true, currency: true, sortable: true },
+      { name: 'Tasa', prop: 'numeroTasa', visible: true, sortable: true, nowrap: true },
+      { name: 'Estado Reserva', prop: 'estadoReserva', visible: true, sortable: true, tag: true },
+      { name: 'Fecha Creación', prop: 'fechaCreacion', visible: false, sortable: true, date: true }
+    ];
+    if (this.isPuntualResagada) this.columnsList = this.puntualResagadaColumnsList;
     const savedViewMode = localStorage.getItem('dataTableViewMode');
     if (savedViewMode === 'table' || savedViewMode === 'cards') {
       this.viewMode = savedViewMode;
@@ -175,7 +252,8 @@ export class BookingOneTimeComponent implements OnInit {
     if (this.authService.getUserRole() === 'Contribuyente') {
       this.contribuyente = currentUser;
       if (this.contribuyente.estadoUsuario !== EstadoUsuario.ACTIVO) {
-        this.canActivate = ["VER"];
+        this.canActivate = this.canActivate.filter(action =>
+          action === 'VER' || action === 'VER-RESAGADOS');
       }
     } else {
       this.userData = currentUser.designacion.personaDto;
@@ -234,6 +312,29 @@ export class BookingOneTimeComponent implements OnInit {
     this.getPuntualReservations(false);
   }
 
+  selectListType(reservationType: 'puntual' | 'puntual_resagada'): void {
+    if (reservationType === 'puntual_resagada' && !this.canActivate.includes('VER-RESAGADOS')) return;
+    if (reservationType === 'puntual' && !this.canActivate.includes('VER')) return;
+    this.isPuntualResagada = reservationType === 'puntual_resagada';
+    this.columnsList = this.isPuntualResagada
+      ? this.puntualResagadaColumnsList
+      : this.puntualColumnsList;
+    this.breadCrumbItems[1] = {
+      label: this.isPuntualResagada ? 'Puntuales rezagadas' : 'Reservas Puntuales',
+      active: true
+    };
+    this.filters.tab = 0;
+    this.filters.estadoReserva = '';
+    this.currentPage = 1;
+    this.selectedItems = [];
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { view: this.isPuntualResagada ? 'puntual_resagada' : null },
+      queryParamsHandling: 'merge'
+    });
+    void this.getPuntualReservations(false);
+  }
+
   onReservationStatusChange(): void {
     this.filters.tab = 0;
     this.applyFilters();
@@ -274,7 +375,14 @@ export class BookingOneTimeComponent implements OnInit {
   }
 
   /* NAVIGATIONS & MODALS */
-  public addReservation() {
+  public addReservation(reservationType: string = 'puntual') {
+    console.log('addReservation', reservationType);
+    if (reservationType === 'puntual_resagada') {
+      if (!this.canActivate.includes('CREAR-RESAGADO')) return;
+      void this.router.navigate(['/reservations/one-time/late/new']);
+      return;
+    }
+    if (!this.canActivate.includes('CREAR')) return;
     this.router.navigate(['/reservations/details'], {
       state: {
         tipoReserva: 'puntual',
@@ -283,6 +391,24 @@ export class BookingOneTimeComponent implements OnInit {
     });
   }
   public openModal(data: any | undefined, accion: string, size: string) {
+    if (this.isPuntualResagada) {
+      if (!data) return;
+      const selectedRows = Array.isArray(data) ? data : [data];
+      const modalRef = this.modalService.open(BookingBorderouxModalComponent, {
+        size: size || 'xl',
+        backdrop: 'static',
+        windowClass: 'borderoux-modal'
+      });
+      modalRef.componentInstance.row = selectedRows[0];
+      modalRef.componentInstance.selectedRows = selectedRows;
+      modalRef.componentInstance.accion = accion;
+      modalRef.componentInstance.canActivate = this.canActivate;
+      modalRef.componentInstance.isPuntualResagada = true;
+      modalRef.componentInstance.emitList.subscribe(() => {
+        void this.getPuntualReservations(false);
+      });
+      return;
+    }
     const modalRef = this.modalService.open(BookingOneTimeModalComponent, {
       backdrop: 'static',
       size: size
@@ -295,13 +421,20 @@ export class BookingOneTimeComponent implements OnInit {
       this.getPuntualReservations();
     });
   }
-  public showTicket(data: ReservaPuntual) {
+  public showTicket(data: ReservaPuntual | Reserva) {
     const modalRef = this.modalService.open(TicketComponent, { 
       size: 'lg',
       windowClass: 'ticket-modal'
     });
+    if (this.isPuntualResagada) {
+      modalRef.componentInstance.bookingType = 'borderoux';
+      modalRef.componentInstance.reservationData = data as Reserva;
+      modalRef.componentInstance.showAsModal = true;
+      modalRef.componentInstance.autoLoad = true;
+      return;
+    }
     modalRef.componentInstance.bookingType = 'puntual'
-    modalRef.componentInstance.reservationData = data.reservaDto;
+    modalRef.componentInstance.reservationData = (data as ReservaPuntual).reservaDto;
     modalRef.componentInstance.showAsModal = true;
     modalRef.componentInstance.autoLoad = true;
   }
@@ -314,20 +447,28 @@ export class BookingOneTimeComponent implements OnInit {
     const version = ++this.listRequestVersion;
     this.loading = true;
     try {
-      if (this.revisionEnCurso) {
+      if (!this.isPuntualResagada && this.revisionEnCurso) {
         await this.revisionEnCurso;
         if (version !== this.listRequestVersion) return;
         revisarEstados = false;
       }
-      const request = this.reservaPuntualService.getAll(this.currentPage - 1, this.pageSize,
-        { ...this.getPaginationFilters(), revisarEstados }).toPromise();
-      if (revisarEstados) this.revisionEnCurso = request;
       let data: any;
-      try {
-        data = await request;
-        if (data?.revision) this.revisionesPendientes.push(data.revision);
+      if (this.isPuntualResagada) {
+        data = await this.reservaBorderouxService.getPuntualesResagadas(
+          this.currentPage - 1,
+          this.pageSize,
+          this.getResagadaPaginationFilters()
+        ).toPromise();
+      } else {
+        const request = this.reservaPuntualService.getAll(this.currentPage - 1, this.pageSize,
+          { ...this.getPaginationFilters(), revisarEstados }).toPromise();
+        if (revisarEstados) this.revisionEnCurso = request;
+        try {
+          data = await request;
+          if (data?.revision) this.revisionesPendientes.push(data.revision);
+        }
+        finally { if (this.revisionEnCurso === request) this.revisionEnCurso = undefined; }
       }
-      finally { if (this.revisionEnCurso === request) this.revisionEnCurso = undefined; }
       if (version !== this.listRequestVersion) return;
       if (!data) throw new Error('Respuesta inválida del servidor');
       const list = Array.isArray(data?.content) ? data.content : Array.isArray(data) ? data : [];
@@ -369,10 +510,61 @@ export class BookingOneTimeComponent implements OnInit {
     };
   }
 
-  readonly loadExportItems = async (): Promise<ReservaPuntual[]> => {
+  private getResagadaPaginationFilters() {
+    const statusByTab: Record<number, string> = {
+      1: 'SOLICITADA',
+      2: 'PENDIENTE',
+      3: 'PAGADA',
+      4: 'EN_CURSO',
+      5: 'COMPLETADA',
+      6: 'CANCELADA'
+    };
+    return {
+      searchTerm: this.filters.searchTerm,
+      estadoReserva: this.filters.estadoReserva || statusByTab[this.filters.tab],
+      organization: undefined,
+      sortBy: this.sortBy,
+      sortDirection: this.sortDirection
+    };
+  }
+
+  readonly loadExportItems = async (): Promise<any[]> => {
+    if (this.isPuntualResagada) {
+      const total = Number(this.reservasList?.totalElements || this.reservasList?.content?.length || 0);
+      const data = await this.reservaBorderouxService.getPuntualesResagadas(
+        0,
+        Math.max(1, total),
+        this.getResagadaPaginationFilters()
+      ).toPromise();
+      const items = Array.isArray(data?.content) ? data.content : [];
+      this.csvExportItems = items;
+      return items;
+    }
     await this.loadPuntualReservationsForExport(this.reservasList, this.reservasList.content, this.listRequestVersion);
     return this.csvExportItems;
   };
+
+  private fechasPuntualResagada(reserva: Reserva): string {
+    const fechas = Array.from(new Set((reserva.reservasBorderouxDtoList || [])
+      .map(actividad => actividad.fechaActividad)
+      .filter((fecha): fecha is string => !!fecha)))
+      .sort();
+    return fechas.map(fecha => new Date(`${fecha}T12:00:00`).toLocaleDateString()).join(', ') || '-';
+  }
+
+  private complejosPuntualResagada(reserva: Reserva): string {
+    return Array.from(new Set((reserva.reservasBorderouxDtoList || [])
+      .map(actividad => actividad.complejoDto?.nombre || actividad.campoDeportivoDto?.complejoDto?.nombre)
+      .filter((nombre): nombre is string => !!nombre)))
+      .join(', ') || '-';
+  }
+
+  private horasPuntualResagada(reserva: Reserva): number {
+    return (reserva.reservasBorderouxDtoList || []).reduce((total, actividad) =>
+      total + (actividad.talonariosDtoList || []).reduce(
+        (subtotal, talonario) => subtotal + Number(talonario.cantidadVendida || 0), 0
+      ), 0);
+  }
 
   private async loadPuntualReservationsForExport(
     pageData: any,

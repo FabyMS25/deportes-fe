@@ -37,6 +37,36 @@ export class ReservaBorderouxService {
     return apiPost<Reserva>(this.http, this.apiUrl, data, 'registrar liquidación Borderoux');
   }
 
+  createPuntualResagada(data:  Omit<Partial<Reserva>, 'tarifaDto'> & { tarifaDto: { uuid: string } }): Observable<Reserva> {
+    return apiPost<Reserva>(
+      this.http,
+      `${this.apiUrl}/puntuales-rezagadas`,
+      data,
+      'registrar reservas puntuales rezagadas'
+    );
+  }
+
+  getPuntualesResagadas(page = 0, size = 20, filters?: ReservaBorderouxFilters): Observable<PageResponse<Reserva>> {
+    let params = new HttpParams().set('page', String(page)).set('size', String(size));
+    Object.entries(filters || {}).forEach(([key, value]) => {
+      if (value !== null && value !== undefined && value !== '') params = params.set(key, String(value));
+    });
+    return apiGet<PageResponse<Reserva>>(
+      this.http,
+      `${this.apiUrl}/puntuales-rezagadas`,
+      'obtener reservas puntuales rezagadas',
+      { params }
+    );
+  }
+
+  getPuntualResagadaByUuid(uuid: string): Observable<Reserva> {
+    return apiGet<Reserva>(
+      this.http,
+      `${this.apiUrl}/puntuales-rezagadas/${uuid}`,
+      `obtener reserva puntual rezagada (${uuid})`
+    );
+  }
+
   getClasificador(): Observable<ClasificadorRuat> {
     return apiGet<ClasificadorRuat>(this.http, `${this.apiUrl}/clasificador`, 'obtener clasificador RUAT Borderoux');
   }
