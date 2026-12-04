@@ -534,7 +534,6 @@
           </div>
         </div>
 
-        <!-- Guía interactiva del pago por QR -->
         <div id="qr-guide" class="row g-4 align-items-stretch" data-reveal>
           <div class="col-lg-4">
             <span class="dp-kicker dp-kicker--dark d-block mb-2">Guía de pago por QR</span>
@@ -616,14 +615,14 @@
               } @else {
                 <div class="p-3">
                   <div class="alert alert-info fs-13 mb-3">
-                    Aquí puedes cargar el portal oficial de RUAT. Si ves la página en blanco o un error, el navegador o RUAT no permiten mostrarla dentro de otra página: ábrela en una pestaña nueva.
+                    Aquí puedes cargar la página de Pagos QR de RUAT. Si no carga correctamente, ábrela en una pestaña nueva.
                   </div>
                   @if (!loadRuat) {
                     <div class="text-center py-5">
                       <button type="button" class="btn btn-leaf" (click)="loadRuat = true"><i class="ri-window-line align-middle me-1"></i> Cargar el portal de RUAT aquí</button>
                     </div>
                   } @else {
-                    <iframe class="dp-frame" [src]="ruatSafeUrl" title="Portal de Pagos QR de RUAT" loading="lazy" referrerpolicy="no-referrer"></iframe>
+                    <iframe class="dp-frame" [src]="ruatSafeUrl" title="Portal de Pagos QR de RUAT" loading="lazy"></iframe>
                   }
                   <a [href]="ruatQrUrl" target="_blank" rel="noopener noreferrer" class="btn btn-dp w-100 mt-3"><i class="ri-external-link-line align-middle me-1"></i> Abrir en una pestaña nueva</a>
                 </div>

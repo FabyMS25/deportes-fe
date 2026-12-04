@@ -29,27 +29,18 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
 
   currentSection = 'hero';
   readonly currentYear = new Date().getFullYear();
-  // Official RUAT search route for tasas y otros ingresos. The former
-  // /pagosqr/InicioBusquedaTasa.jsf endpoint intermittently redirects to
-  // RUAT's own ErrorAplicacion page.
-  readonly ruatQrUrl = 'https://www.ruat.gob.bo/tasas/consultadeuda/InicioBusquedaTasa.jsf';
+  readonly ruatQrUrl = 'https://www.ruat.gob.bo/pagosqr/InicioBusquedaTasa.jsf?cid=11';
   private readonly previousTheme = document.documentElement.getAttribute('data-bs-theme');
 
-  /* ---------- Catálogo público (datos reales) ---------- */
   complejos: Complejo[] = [];
   loadingCampos = true;
   camposLoadError = false;
-
-  /* Foto de cada complejo: assets/images/fields/<nombre del complejo>.<ext>
-     Reduce photoExts a tu extensión real para evitar peticiones de más. */
   private readonly photoBase = 'assets/images/fields/';
   private readonly photoExts = ['jpg', 'png', 'jpeg', 'webp'];
   private readonly fallbackPhoto = 'assets/images/fields/img-1.png';
 
-  /* ---------- Sesión y menú ---------- */
   guidesOpen = false;
 
-  /* ---------- Simulador de reserva (horarios de demostración) ---------- */
   readonly hours = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
   days: { label: string; day: string }[] = [];
   selectedComplejo = 0;
@@ -57,7 +48,6 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
   selectedDay = 0;
   selected = new Set<number>();
 
-  /* ---------- Registro de contribuyentes ---------- */
   readonly regSteps: RegStep[] = [
     { icon: 'ri-id-card-line', title: 'Verifica tus datos', screen: 'Verificar datos',
       text: 'Elige tu tipo de documento, escribe tu número (con el complemento si corresponde, por ejemplo 12345678-1C) y el lugar de expedición. El sistema verifica tus datos en el Gobierno Municipal antes de continuar.' },
@@ -70,7 +60,6 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
   ];
   regStep = 0;
 
-  /* ---------- Funcionalidades ---------- */
   readonly features: Feature[] = [
     { id: 'mapa', icon: 'ri-map-pin-2-line', title: 'Mapa de complejos', who: 'Contribuyentes y personal',
       text: 'Ubica cada complejo, revisa sus campos, horarios y tarifas e inicia la reserva desde el mismo punto.' },
@@ -96,7 +85,6 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
   });
   readonly bars = [38, 52, 44, 70, 60, 84, 76, 96];
 
-  /* ---------- Flujo ---------- */
   readonly steps: Step[] = [
     { icon: 'ri-map-pin-2-line', title: 'Elige el campo',
       text: 'Explora complejos y campos con sus horarios, tarifas y disponibilidad. Solo se ofrecen campos operativos.',
@@ -118,7 +106,6 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
       state: 'PAGADA', color: 'success' }
   ];
 
-  /* ---------- Público ---------- */
   readonly audiences: Audience[] = [
     { icon: 'ri-user-smile-line', label: 'Contribuyentes', title: 'Reserva por tu cuenta',
       items: ['Verifica tu cuenta con RUAT', 'Reservas puntuales o recurrentes según tu menú',
@@ -131,13 +118,11 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
         'Encargados con complejo asignado', 'Catálogos, tarifas y reportes de ingresos'] }
   ];
 
-  /* ---------- Pagos ---------- */
   paid = false;
 
-  /* Guía de pago por QR (portal RUAT) */
   readonly qrSteps: QrStep[] = [
     { icon: 'ri-global-line', title: 'Entra al portal de RUAT',
-      text: 'Ve a ruat.gob.bo, elige "Pagos QR" y luego "Tasas y Otros Ingresos". También puedes abrir directamente la página de búsqueda de tasas con el botón de abajo.' },
+      text: 'Abre la página de Pagos QR de RUAT para buscar la tasa de tu reserva.' },
     { icon: 'ri-hashtag', title: 'Escribe tu N° de tasa',
       text: 'Deja el criterio "Tasa y otro ingreso/valorados" e ingresa el número de tasa de tu reserva. Lo ves en el detalle de la reserva.' },
     { icon: 'ri-government-line', title: 'Elige Quillacollo',
@@ -154,7 +139,6 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly ruatSafeUrl: SafeResourceUrl;
   readonly qrCells: { x: number; y: number }[] = this.buildQr();
 
-  /* Tickets (formato de los comprobantes oficiales) */
   readonly ticketTypes: TicketType[] = [
     { id: 'puntual', icon: 'ri-calendar-check-line', title: 'Ticket de reserva puntual',
       text: 'Fecha de uso, escenario, ingreso, salida, precio por hora y total.' },
@@ -224,12 +208,10 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
   @HostListener('document:click')
   closeMenus() { this.guidesOpen = false; }
 
-  /* ---------- Fotos de complejos ---------- */
   private photoUrl(name: string, i: number): string {
     return `${this.photoBase}${encodeURIComponent(name.trim())}.${this.photoExts[i]}`;
   }
 
-  /** Si no existe la foto con esa extensión prueba la siguiente; al final usa la imagen por defecto. */
   onPhotoError(c: Complejo | undefined) {
     if (!c) { return; }
     const next = c.photoTry + 1;
@@ -241,14 +223,12 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  /* ---------- Datos derivados ---------- */
   get complejo(): Complejo | undefined { return this.complejos[this.selectedComplejo]; }
   get campos(): Campo[] { return this.complejo?.campos ?? []; }
   get camposCount(): number { return this.complejos.reduce((t, c) => t + c.campos.length, 0); }
   get categoriesCount(): number { return new Set(this.complejos.flatMap(c => c.categories)).size; }
   get hasData(): boolean { return !this.loadingCampos && !this.camposLoadError && this.complejos.length > 0; }
 
-  /* ---------- Navegación ---------- */
   windowScroll() {
     const scrolled = document.body.scrollTop > 40 || document.documentElement.scrollTop > 40;
     document.getElementById('navbar')?.classList.toggle('is-sticky', scrolled);
@@ -280,7 +260,6 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
     document.getElementById('dp-rail')?.scrollBy({ left: dir * 320, behavior: 'smooth' });
   }
 
-  /* ---------- Simulador ---------- */
   private buildDays() {
     const today = new Date();
     this.days = Array.from({ length: 5 }, (_, i) => {
@@ -364,7 +343,6 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
     return 'ri-football-line';
   }
 
-  /* ---------- Guía QR ---------- */
   get ticketTitle(): string {
     return { puntual: 'Ticket de reserva puntual', recurrente: 'Ticket de reserva recurrente', mensualidad: 'Ticket de mensualidad - Escuela municipal' }[this.ticketType];
   }
@@ -375,7 +353,6 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
     this.tasaDemo = (event.target as HTMLInputElement).value.replace(/\D/g, '').slice(0, 8);
   }
 
-  /** Patrón decorativo tipo QR (no es un código válido). */
   private buildQr(): { x: number; y: number }[] {
     const n = 21;
     const cells: { x: number; y: number }[] = [];
@@ -399,7 +376,6 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
     return cells;
   }
 
-  /* ---------- Varios ---------- */
   toggleFaq(i: number) { this.openFaq = this.openFaq === i ? -1 : i; }
 
   private prefersReducedMotion(): boolean {
@@ -420,7 +396,6 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
     items.forEach(el => { el.classList.add('dp-reveal'); this.revealObserver?.observe(el); });
   }
 
-  /** Marca en el menú la sección visible (reemplaza a appScrollspy). */
   private initSpy(): void {
     if (!('IntersectionObserver' in window)) { return; }
     const sections = Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('section[id]'));
