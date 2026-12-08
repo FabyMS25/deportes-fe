@@ -85,10 +85,9 @@ export class LeafletComponent implements OnInit, OnDestroy {
     
     const capa = tileLayer(environment.mapTiles.url, {
       maxZoom: 19,
-      attribution: '© OpenStreetMap contributors'
+      attribution: environment.mapTiles.attribution,
+      referrerPolicy: 'origin'
     });
-
-    capa.options.attribution = environment.mapTiles.attribution;
 
     let marcador = marker([this.latitud, this.longitud], {
       icon: this.icon,

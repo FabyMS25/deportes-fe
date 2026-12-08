@@ -124,6 +124,7 @@ export class MapDashboardComponent implements OnInit {
         this.main = L.tileLayer(environment.mapTiles.url, {
             maxZoom: 19,
             attribution: environment.mapTiles.attribution,
+            referrerPolicy: 'origin',
         });        
         this.baseMaps = {
             "Mapa Básico": this.main,
