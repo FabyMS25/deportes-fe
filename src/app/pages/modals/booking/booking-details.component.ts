@@ -273,7 +273,10 @@ export class BookingDetailsComponent implements OnInit, OnDestroy {
   }
 
   private setBookingType(tipoReserva: 'puntual' | 'recurrente'): void {
-    if (tipoReserva === 'recurrente' && !this.canActivate.includes('CREAR') && !this.canActivate.includes('CREAR-SOLICITUD')) {
+    const recurrentPermissions = this.authenticationService.hasPermission('/reservations/recurrent');
+    if (tipoReserva === 'recurrente' && !['CREAR', 'CREAR-SOLICITUD',
+      'CREAR-PARA-ORGANIZACIONES', 'CREAR-SOLICITUD-PARA-ORGANIZACIONES']
+      .some(permission => recurrentPermissions.includes(permission))) {
       this.showNotification(
         'Las reservas recurrentes no están habilitadas en este momento',
         'warning'

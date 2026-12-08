@@ -7,7 +7,7 @@
         [loadExportItems]="loadExportItems"
         [csvColumns]="CSV_COLUMNS"
         [SelectedItems]="selectedItems"
-        [newShow]="canActivate.includes('CREAR') || canActivate.includes('CREAR-SOLICITUD')"
+        [newShow]="canActivate.includes('CREAR') || canActivate.includes('CREAR-SOLICITUD') || canActivate.includes('CREAR-PARA-ORGANIZACIONES') || canActivate.includes('CREAR-SOLICITUD-PARA-ORGANIZACIONES')"
         [consultShow]="selectedItems.length > 0 && canActivate.includes('CONSULTAR')"
         [exportShow]="canActivate.includes('VER')"
         (createEmitter)="addReservation()"

@@ -297,8 +297,8 @@ clearFilters() {
 
   /* NAVIGATIONS & MODALS */
   public addReservation() {
-    const actionType = this.canActivate.includes('CREAR') ? 'book'
-      : this.canActivate.includes('CREAR-SOLICITUD') ? 'request' : undefined;
+    const actionType = this.canActivate.includes('CREAR') || this.canActivate.includes('CREAR-PARA-ORGANIZACIONES') ? 'book'
+      : this.canActivate.includes('CREAR-SOLICITUD') || this.canActivate.includes('CREAR-SOLICITUD-PARA-ORGANIZACIONES') ? 'request' : undefined;
     if (!actionType) return;
     this.router.navigate(['/reservations/details'], { 
       state: { 

@@ -213,25 +213,7 @@ export class BookingPeriodoModalComponent implements OnInit, AfterViewInit {
       this.notify('No corresponde anular una solicitud o mensualidad sin tasa. La solicitud requiere rechazo administrativo.', 'warning');
       return;
     }
-    this.isLoading = true;
-    this.ruatService.cancelTasa({
-      numeroTasa: reserva.numeroTasa,
-      motivo: formValues.motivo,
-      observacion: formValues.observation
-    }).subscribe({
-      next: (respuestaRuat) => {
-        if (!this.ruatService.canContinue(respuestaRuat)) {
-          this.isLoading = false;
-          this.notify(this.ruatService.getResponseMessage(respuestaRuat, 'RUAT no confirmÃ³ la anulaciÃ³n de la tasa.'), 'error');
-          return;
-        }
-        this.finalizePaidReservationCancellation(formValues);
-      },
-      error: (error) => {
-        this.isLoading = false;
-        this.notify(this.ruatService.getResponseMessage(error, 'RUAT no confirmÃ³ la anulaciÃ³n de la tasa.'), 'error');
-      }
-    });
+    this.finalizePaidReservationCancellation(formValues);
   }
 
   private finalizePaidReservationCancellation(formValues: any): void {

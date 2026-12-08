@@ -403,7 +403,7 @@ export class BookingPeriodoComponent implements OnInit, OnDestroy {
     );
   }
   /* NAVIGATIONS & MODALS */
-  public createNewMonthlyPayment(): void {
+  public async createNewMonthlyPayment(): Promise<void> {
     if (!this.canActivate.includes('CREAR')) {
       Swal.fire({
         title: 'Funcionalidad deshabilitada',
@@ -414,13 +414,12 @@ export class BookingPeriodoComponent implements OnInit, OnDestroy {
       return;
     }
     if (this.authService.getUserRole() === 'Contribuyente' && !this.hasMonthlyRegistrationContext()) {
-      Swal.fire({
-        title: 'No puede registrar mensualidades',
-        text: 'Su usuario no tiene estudiantes a cargo, por lo que no puede registrar mensualidades.',
+      await Swal.fire({
+        title: 'Sin estudiantes disponibles',
+        text: 'No se encontraron estudiantes activos a su cargo o en escuelas que representa.',
         icon: 'info',
         confirmButtonText: 'Entendido'
       });
-      return;
     }
 
     if (this.escuelasList.length === 0) {

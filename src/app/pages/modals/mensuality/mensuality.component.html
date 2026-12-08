@@ -9,6 +9,19 @@
     </div>
     <div class="card monthly-registration-page">
   <form *ngIf="reservationForm" [formGroup]="reservationForm" class="card-body">
+    <div class="card mb-2" *ngIf="isTutorOnly">
+      <div class="card-header bg-light py-2 px-3"><h6 class="mb-0">Estudiante a cargo</h6></div>
+      <div class="card-body py-2 px-3">
+        <label class="form-label" for="tutorStudent">Seleccione un estudiante para elegir su escuela</label>
+        <select id="tutorStudent" class="form-select" [value]="tutorStudentUuid" (change)="onTutorStudentChange($event)">
+          <option value="">Seleccione un estudiante</option>
+          <option *ngFor="let student of tutorStudents" [value]="student.uuid">
+            {{ student.nombreCompleto }} · {{ student.organizacionDto.nombre }}
+          </option>
+        </select>
+        <small class="text-muted" *ngIf="!tutorStudents.length">No tiene estudiantes activos a su cargo.</small>
+      </div>
+    </div>
 <div class="card mb-2">
           <div class="card-header bg-light py-2 px-3"><h6 class="mb-0">Escuela y reserva base</h6></div>
           <div class="card-body py-2 px-3">
@@ -123,7 +136,7 @@
             </div>
             <p class="small text-muted mb-2">La búsqueda solo cambia los estudiantes visibles; conserva los seleccionados.</p>
             <div class="border rounded p-2" style="max-height: 210px; overflow-y: auto;">
-              <p class="text-muted small mb-2">Estudiantes del responsable de la reserva base: <strong>{{ selection.baseReservation.contribuyenteDto.nombreCompleto || 'Seleccione una reserva base' }}</strong>.</p>
+              <p class="text-muted small mb-2">Solo se muestran estudiantes autorizados de la escuela seleccionada.</p>
               <div class="form-check py-1" *ngFor="let estudiante of estudiantesFiltrados">
                 <input class="form-check-input" type="checkbox" [id]="'student-' + estudiante.uuid"
                        [checked]="isEstudianteSelected(estudiante)"

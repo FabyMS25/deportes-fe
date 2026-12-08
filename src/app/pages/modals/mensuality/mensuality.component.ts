@@ -70,6 +70,9 @@ export class MensualityComponent implements OnInit {
   canActivate: string[] = [];
 
   estudiantes: EstudianteEscuela[] = [];
+  tutorStudentUuid = '';
+  private organizationsLoaded = false;
+  private studentsLoaded = false;
 
   defaultPeriodo?: { mesFiltro?: number; anioFiltro?: number };
 
@@ -133,10 +136,10 @@ export class MensualityComponent implements OnInit {
     this.userRole = this.authService.getUserRole();
     this.userData = this.authService.currentUser();
     if (this.userRole !== 'Contribuyente') this.userData = this.userData.designacion.personaDto;
+    this.initializeForm();
     this.getOrganizations();
     this.loadAllPeriodRegistrations();
     if (this.userRole === 'Contribuyente' || !this.estudiantes.length) this.getStudents();
-    this.initializeForm();
     this.syncDefaultContribuyente();
   }
 
@@ -156,12 +159,65 @@ export class MensualityComponent implements OnInit {
           .includes(term));
   }
 
+  get isTutorOnly(): boolean {
+    return this.userRole === 'Contribuyente' && !this.getRepresentedSchoolIds().size;
+  }
+
+  get tutorStudents(): EstudianteEscuela[] {
+    return this.estudiantes.filter(student => student.activo !== false &&
+      student.contribuyenteDto?.uuid === this.userData?.uuid && !!student.organizacionDto?.uuid);
+  }
+
+  onTutorStudentChange(event: Event): void {
+    this.tutorStudentUuid = (event.target as HTMLSelectElement).value;
+    this.refreshSchoolOptions();
+    const student = this.tutorStudents.find(item => item.uuid === this.tutorStudentUuid);
+    const school = this.catalogs.schools.find(item => item.uuid === student?.organizacionDto?.uuid);
+    if (school) {
+      this.onEscuelaSelected(school);
+    } else {
+      this.selection.school = undefined;
+      this.selection.baseReservation = undefined;
+      this.selection.students = [];
+      this.selection.detailKeys.clear();
+      this.catalogs.periods = [];
+      this.catalogs.filteredRecurrentReservations = [];
+      this.reservationForm.patchValue({ escuela: '', reservaRecurrente: '', periodSelection: false });
+    }
+  }
+
+  private getRepresentedSchoolIds(): Set<string> {
+    const userUuid = this.userData?.uuid;
+    const ids = new Set<string>((this.userData?.organizacionesRepresentadas || [])
+      .map((org: Organizacion) => org.uuid).filter((uuid: string | undefined): uuid is string => !!uuid));
+    this.catalogs.organizations.forEach(org => {
+      if (org.uuid && org.representantesDto?.some(rep => rep.contribuyenteDto?.uuid === userUuid)) ids.add(org.uuid);
+    });
+    return ids;
+  }
+
+  private refreshSchoolOptions(): void {
+    if (!this.organizationsLoaded || !this.studentsLoaded) return;
+    const activeSchools = this.catalogs.organizations.filter(org =>
+      org.tipoOrganizacion === TipoOrganizacion.ESCUELA_MUNICIPAL && org.activo);
+    if (this.userRole !== 'Contribuyente') {
+      this.catalogs.schools = activeSchools;
+      return;
+    }
+    const represented = this.getRepresentedSchoolIds();
+    const selectedStudent = this.tutorStudents.find(item => item.uuid === this.tutorStudentUuid);
+    this.catalogs.schools = activeSchools.filter(org => represented.size
+      ? !!org.uuid && represented.has(org.uuid)
+      : !!selectedStudent && org.uuid === selectedStudent.organizacionDto?.uuid);
+    if (represented.size && this.catalogs.schools.length === 1 && !this.selection.school) {
+      this.onEscuelaSelected(this.catalogs.schools[0]);
+    }
+  }
+
   private studentBelongsToBaseReservation(estudiante: EstudianteEscuela): boolean {
-    const reservationContributorUuid = this.selection.baseReservation?.contribuyenteDto?.uuid;
     return !!this.selection.baseReservation && !!this.selection.school?.uuid &&
-      !!reservationContributorUuid && estudiante.activo !== false &&
+      estudiante.activo !== false &&
       estudiante.organizacionDto?.uuid === this.selection.school.uuid &&
-      estudiante.contribuyenteDto?.uuid === reservationContributorUuid &&
       (this.userRole !== 'Contribuyente' || this.currentContributorCanManageStudent(estudiante));
   }
 
@@ -306,9 +362,7 @@ export class MensualityComponent implements OnInit {
     const schoolUuid = escuela.uuid;
     const setReservations = (reservations: Reserva[]): void => {
       if (this.selection.school?.uuid !== schoolUuid) return;
-      const eligibleReservations = this.userRole === 'Contribuyente'
-        ? reservations.filter(reserva => reserva.contribuyenteDto?.uuid === this.userData?.uuid)
-        : reservations;
+      const eligibleReservations = reservations;
       this.catalogs.recurrentReservations = eligibleReservations;
       this.catalogs.filteredRecurrentReservations = eligibleReservations;
       this.autoSelectBestReservaBase();
@@ -417,6 +471,12 @@ export class MensualityComponent implements OnInit {
     this.generateAvailablePeriods();
     this.applyDefaultPeriodoSelection();
     this.selection.detailKeys.clear();
+    if (this.isTutorOnly && this.tutorStudentUuid) {
+      const student = this.tutorStudents.find(item => item.uuid === this.tutorStudentUuid);
+      if (student && this.studentBelongsToBaseReservation(student)) {
+        this.toggleEstudiante(student, { target: { checked: true } } as unknown as Event);
+      }
+    }
     if (this.userRole !== 'Contribuyente') {
       this.selection.payer = undefined;
     }
@@ -498,6 +558,11 @@ export class MensualityComponent implements OnInit {
         icon: 'warning',
         confirmButtonText: 'Entendido'
       });
+      return;
+    }
+
+    if (!this.selection.students.every(student => this.studentBelongsToBaseReservation(student))) {
+      this.handleError('Estudiantes no válidos', 'Seleccione únicamente estudiantes autorizados de la escuela elegida.');
       return;
     }
 
@@ -1164,9 +1229,8 @@ export class MensualityComponent implements OnInit {
     this.organizationService.getAll().subscribe({
       next: (response: any) => {
         this.catalogs.organizations = response?.content || response || [];
-        this.catalogs.schools = this.catalogs.organizations.filter(
-          org => org.tipoOrganizacion === TipoOrganizacion.ESCUELA_MUNICIPAL && org.activo
-        );
+        this.organizationsLoaded = true;
+        this.refreshSchoolOptions();
       },
       error: () => {
         this.catalogs.organizations = [];
@@ -1178,6 +1242,8 @@ export class MensualityComponent implements OnInit {
     this.estudianteService.getAll().subscribe({
       next: (response: any) => {
         this.estudiantes = response?.content || response || [];
+        this.studentsLoaded = true;
+        this.refreshSchoolOptions();
         if (this.userRole === 'Contribuyente' && !this.estudiantes.some(student => student.activo !== false)) {
           this.handleError('No puede registrar mensualidades',
             'Su usuario no tiene estudiantes a cargo, por lo que no puede registrar mensualidades.');

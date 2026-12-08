@@ -542,12 +542,6 @@ export class ReservationFormComponent implements OnInit, OnDestroy {
       this.requiresValidation = false;
       return;
     }
-    // An action already classified as a request must remain a request.
-    if (this.actionType === 'request') {
-      this.requiresValidation = true;
-      return;
-    }
-
     // Field approval is authoritative for contributors, including events
     // and organization reservations.
     if (this.dataField.requiereAprobacion) {
@@ -555,11 +549,21 @@ export class ReservationFormComponent implements OnInit, OnDestroy {
       return;
     }
 
+    if (this.selectedTariff?.tipoCobro === 'por_evento' &&
+        !this.canActivate.includes('CREAR-EVENTO') &&
+        this.canActivate.includes('CREAR-SOLICITUD-EVENTO')) {
+      this.requiresValidation = true;
+      return;
+    }
     if (isOrganizationReservation && this.canActivate.includes('CREAR-PARA-ORGANIZACIONES')) {
       this.requiresValidation = false;
       return;
     }
     if (isOrganizationReservation && this.canActivate.includes('CREAR-SOLICITUD-PARA-ORGANIZACIONES')) {
+      this.requiresValidation = true;
+      return;
+    }
+    if (this.actionType === 'request') {
       this.requiresValidation = true;
       return;
     }
@@ -828,7 +832,7 @@ export class ReservationFormComponent implements OnInit, OnDestroy {
         actual: cantidadPersonas
       };
     }    
-    if (this.bookingType === 'recurrente' && !this.isInternalUser && !this.canClientUseRecurrentBooking()) {
+    if (this.bookingType === 'recurrente' && !this.isInternalUser && !this.canClientUseRecurrentBooking(form)) {
       errors['recurrentNotAllowed'] = 'Las reservas recurrentes no están habilitadas para contribuyentes';
     }
     return Object.keys(errors).length ? errors : null;
@@ -838,14 +842,16 @@ export class ReservationFormComponent implements OnInit, OnDestroy {
     return this.userRole === 'Admin' || this.userRole === 'Encargado';
   }
 
-  private canClientUseRecurrentBooking(): boolean {
-    if (this.actionType === 'book') {
-      return this.canActivate.includes('CREAR');
-    }
-    if (this.actionType === 'request') {
-      return this.canActivate.includes('CREAR-SOLICITUD');
-    }
-    return this.canActivate.includes('CREAR') || this.canActivate.includes('CREAR-SOLICITUD');
+  private canClientUseRecurrentBooking(form: FormGroup): boolean {
+    const formValue = form.getRawValue();
+    const isOrganization = !!formValue?.esParaOrganizacion || this.requiresOrganizationForTariff;
+    const direct = isOrganization ? 'CREAR-PARA-ORGANIZACIONES' : 'CREAR';
+    const request = isOrganization ? 'CREAR-SOLICITUD-PARA-ORGANIZACIONES' : 'CREAR-SOLICITUD';
+    const isRequest = !!this.dataField?.requiereAprobacion ||
+      (isOrganization ? !this.canActivate.includes(direct) : this.actionType === 'request');
+    return isRequest
+      ? this.canActivate.includes(direct) || this.canActivate.includes(request)
+      : this.canActivate.includes(direct);
   }
 
   private canClientUseOrganizationReservation(): boolean {
@@ -1471,6 +1477,8 @@ private getDurationForConcepto(concepto: any, formValue: any): number {
 
   onSubmit(): void {
     this.submitted = true;
+    this.calculateValidationRequirement();
+    this.reservationForm?.updateValueAndValidity({ emitEvent: false });
     if (!this.reservationForm || this.reservationForm.invalid) {
       if (this.reservationForm) {
         this.markFormGroupTouched(this.reservationForm);
@@ -1494,7 +1502,9 @@ private getDurationForConcepto(concepto: any, formValue: any): number {
     const statusIcon = isRequest ? 'ri-time-line' : 'ri-checkbox-circle-line';
     const introText = isRequest
       ? 'La reserva será enviada para revisión administrativa.'
-      : 'La reserva será registrada y se generará la tasa municipal.';
+      : this.isFreeReservation && this.showFreeReservationOption
+        ? 'La reserva gratuita será registrada sin generar una tasa municipal.'
+        : 'La reserva será registrada y se generará la tasa municipal.';
     Swal.fire({
       title: `${actionLabel} reserva`,
       html: `
@@ -1690,7 +1700,7 @@ private prepareReservationData(): Reserva {
       : true;
   const fechaLimitePago = undefined;
   
-  if (isFreeReservation || !this.requiresValidation || this.userRole === 'Admin' || this.userRole === 'Encargado') {
+  if (!this.requiresValidation || this.isInternalUser) {
     estadoValidacion = EstadoValidacion.APROBADA;
     estadoReserva = EstadoReserva.PENDIENTE;
   } else {
@@ -2147,7 +2157,8 @@ private prepareReservationData(): Reserva {
 
   getStatusDescription(): string {
     if (this.isFreeReservation && this.showFreeReservationOption) {
-      return this.getFreeReservationDescription() + ' - No requiere pago';
+      return this.getFreeReservationDescription() + (this.requiresValidation
+        ? ' - Requiere aprobación; no requiere pago' : ' - No requiere pago');
     } else if (this.requiresValidation) {
       return 'Revisión administrativa requerida antes del pago';
     } else {
@@ -2177,7 +2188,7 @@ private prepareReservationData(): Reserva {
 
   getStatusText(): string {
     if (this.isFreeReservation && this.showFreeReservationOption) {
-      return 'Reserva Gratuita';
+      return this.requiresValidation ? 'Solicitud gratuita: requiere aprobación' : 'Reserva Gratuita';
     } else if (this.requiresValidation) {
       return 'Requiere Aprobación';
     } else {

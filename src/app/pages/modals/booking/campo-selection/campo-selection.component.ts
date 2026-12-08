@@ -106,9 +106,12 @@ export class CampoSelectionComponent implements OnInit {
   }
 
   getTarifaPermission(campo: CampoDeportivo, tarifa: Tarifa): TarifaPermission {
+    if (!this.isExternalUser()) {
+      return { canBook: true, canRequest: false, message: 'Reserva directa disponible', actionType: 'book' };
+    }
     let resolvedActionType: 'book' | 'request' = this.actionType;
 
-    if (this.isExternalUser() && campo.requiereAprobacion) {
+    if (campo.requiereAprobacion) {
       resolvedActionType = 'request';
     }
 

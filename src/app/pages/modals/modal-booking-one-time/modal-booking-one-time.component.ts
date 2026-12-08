@@ -803,25 +803,7 @@ export class BookingOneTimeModalComponent implements OnInit, OnChanges, AfterVie
       this.notify('No corresponde anular una solicitud o reserva sin tasa. La solicitud requiere rechazo administrativo.', 'warning');
       return;
     }
-    this.showLoading = true;
-    this.ruatService.cancelTasa({
-      numeroTasa: reserva.numeroTasa,
-      motivo: formValues.motivo,
-      observacion: formValues.observation
-    }).subscribe({
-      next: (respuestaRuat) => {
-        if (!this.ruatService.canContinue(respuestaRuat)) {
-          this.showLoading = false;
-          this.notify(this.ruatService.getResponseMessage(respuestaRuat, 'RUAT no confirmÃ³ la anulaciÃ³n de la tasa.'), 'error');
-          return;
-        }
-        this.finalizePaidReservationCancellation(reserva, formValues);
-      },
-      error: (error) => {
-        this.showLoading = false;
-        this.notify(this.ruatService.getResponseMessage(error, 'RUAT no confirmÃ³ la anulaciÃ³n de la tasa.'), 'error');
-      }
-    });
+    this.finalizePaidReservationCancellation(reserva, formValues);
   }
 
   private finalizePaidReservationCancellation(reserva: Reserva, formValues: any) {

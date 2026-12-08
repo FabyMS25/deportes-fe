@@ -600,7 +600,8 @@ export class MapDashboardComponent implements OnInit {
         const punctualPermissions = this.authService.hasPermission('/reservations/one-time');
         const recurrentPermissions = this.authService.hasPermission('/reservations/recurrent');
         const canEnterPunctual = punctualPermissions.includes('CREAR') || punctualPermissions.includes('CREAR-SOLICITUD');
-        const canEnterRecurrent = recurrentPermissions.includes('CREAR') || recurrentPermissions.includes('CREAR-SOLICITUD');
+        const canEnterRecurrent = ['CREAR', 'CREAR-SOLICITUD', 'CREAR-PARA-ORGANIZACIONES',
+            'CREAR-SOLICITUD-PARA-ORGANIZACIONES'].some(permission => recurrentPermissions.includes(permission));
         popupContent.innerHTML = `
             <div class="map-popup-content" style="min-width: 320px;">
                 <div class="d-flex justify-content-between align-items-start mb-2">
@@ -965,8 +966,8 @@ export class MapDashboardComponent implements OnInit {
         const permissions = this.authService.hasPermission(
             bookingType === 'recurrente' ? '/reservations/recurrent' : '/reservations/one-time'
         );
-        const actionType = permissions.includes('CREAR') ? 'book'
-            : permissions.includes('CREAR-SOLICITUD') ? 'request' : undefined;
+        const actionType = permissions.includes('CREAR') || permissions.includes('CREAR-PARA-ORGANIZACIONES') ? 'book'
+            : permissions.includes('CREAR-SOLICITUD') || permissions.includes('CREAR-SOLICITUD-PARA-ORGANIZACIONES') ? 'request' : undefined;
         if (!actionType) return;
         this.router.navigate(['/reservations/details'], { 
             state: { 

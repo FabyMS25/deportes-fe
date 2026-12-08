@@ -117,20 +117,17 @@ export class BookingBorderouxModalComponent implements OnInit, AfterViewInit {
         this.closeAction?.kind !== 'annul' ||
         !this.row?.uuid || !this.row.numeroTasa || !this.motivo || this.observation.trim().length < 11 || this.isLoading) return;
     this.isLoading = true;
-    this.ruatService.cancelTasa({ numeroTasa: this.row.numeroTasa, motivo: this.motivo, observacion: this.observation }).subscribe({
-      next: response => {
-        if (!this.ruatService.canContinue(response)) { this.isLoading = false; void Swal.fire({ icon: 'error', text: this.ruatService.getResponseMessage(response, 'RUAT no confirmó la anulación.') }); return; }
-        this.reservaService.cancelReservation(this.row.uuid!, this.motivo, this.observation).subscribe({
-          next: result => {
-            this.isLoading = false;
-            if (result?.reservaDto?.estadoReserva !== EstadoReserva.CANCELADA) { void Swal.fire({ icon: 'error', text: result?.detalleLocal || 'RUAT confirmó la anulación, pero no se confirmó el cambio local.' }); return; }
-            this.emitList.emit(); this.modalService.dismissAll();
-            void Swal.fire({ icon: 'success', text: 'Liquidación Borderoux anulada.' });
-          },
-          error: error => { this.isLoading = false; void Swal.fire({ icon: 'error', text: error?.message || 'RUAT confirmó la anulación, pero falló la actualización local.' }); }
-        });
+    this.reservaService.cancelReservation(this.row.uuid!, this.motivo, this.observation).subscribe({
+      next: result => {
+        this.isLoading = false;
+        if (result?.reservaDto?.estadoReserva !== EstadoReserva.CANCELADA) {
+          void Swal.fire({ icon: 'error', text: result?.detalleLocal || this.ruatService.getResponseMessage(result?.respuestaRuat, 'RUAT no confirm? la anulaci?n.') });
+          return;
+        }
+        this.emitList.emit(); this.modalService.dismissAll();
+        void Swal.fire({ icon: 'success', text: 'Liquidaci?n Borderoux anulada.' });
       },
-      error: error => { this.isLoading = false; void Swal.fire({ icon: 'error', text: this.ruatService.getResponseMessage(error, 'RUAT no confirmó la anulación.') }); }
+      error: error => { this.isLoading = false; void Swal.fire({ icon: 'error', text: error?.message || 'No se confirm? la anulaci?n. Verifique el resultado antes de reintentar.' }); }
     });
   }
 
