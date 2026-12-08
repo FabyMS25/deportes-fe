@@ -8,6 +8,7 @@ import * as L from 'leaflet';
 import { HttpClient } from '@angular/common/http';
 import { Observable, Subscriber } from 'rxjs';
 import { TranslateService } from '@ngx-translate/core';
+import { environment } from 'src/environments/environment';
 
 @Component({
   selector: 'app-leaflet',
@@ -82,10 +83,12 @@ export class LeafletComponent implements OnInit, OnDestroy {
     
     this.marcadores = featureGroup();
     
-    let capa = tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 25,
+    const capa = tileLayer(environment.mapTiles.url, {
+      maxZoom: 19,
       attribution: '© OpenStreetMap contributors'
     });
+
+    capa.options.attribution = environment.mapTiles.attribution;
 
     let marcador = marker([this.latitud, this.longitud], {
       icon: this.icon,

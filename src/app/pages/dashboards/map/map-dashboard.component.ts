@@ -21,6 +21,7 @@ import { Tarifa } from 'src/app/core/models/tarifa.model';
 import { Categoria } from 'src/app/core/models/categoria.model';
 import { TarifaCategoria } from 'src/app/core/models/tarifa-categoria.model';
 import { take } from 'rxjs';
+import { environment } from 'src/environments/environment';
 
 @Component({
     selector: 'app-map-dashboard',
@@ -120,8 +121,9 @@ export class MapDashboardComponent implements OnInit {
         }
     }
     setMaps() {
-        this.main = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        this.main = L.tileLayer(environment.mapTiles.url, {
             maxZoom: 19,
+            attribution: environment.mapTiles.attribution,
         });        
         this.baseMaps = {
             "Mapa Básico": this.main,
