@@ -850,7 +850,8 @@ export class MensualityComponent implements OnInit {
       item.reservaDto?.organizacionDto?.uuid === this.selection.school?.uuid &&
       item.mes === periodo.mes &&
       item.año === periodo.año &&
-      item.reservaDto?.estadoReserva !== EstadoReserva.CANCELADA
+      item.reservaDto?.estadoReserva !== EstadoReserva.CANCELADA &&
+      item.reservaDto?.estadoReserva !== EstadoReserva.EXPIRADA
     );
   }
 
