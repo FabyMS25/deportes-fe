@@ -32,6 +32,8 @@ export class ListReportComponent implements OnInit {
   estudiantesList: EstudianteEscuela[]=[];
   reportType: string = 'mensual';
   status: string = 'TODO';
+  paymentStatus: string = 'TODO';
+  dateCorte: Date = new Date();
   paymentType: string = 'TODO';
   cancha: string = 'TODO';
   escuelita: string = 'TODO';
@@ -50,11 +52,18 @@ export class ListReportComponent implements OnInit {
     { value: 'TODO', label: 'Todos los estados' },
     ...StatusUtils.getReservationStatusOptions()
   ];
+  paymentStatusOptions = [
+    { value: 'TODO', label: 'Todos los estados de pago' },
+    ...StatusUtils.getPaymentStatusOptions()
+  ];
   reportTypeOptions = [
-    { value: 'mensual', label: 'Reservas Mensuales' },
     { value: 'puntual', label: 'Reservas Puntuales' },
+    { value: 'resagados', label: 'Reservas Puntuales Rezagadas' },
     { value: 'recurrente', label: 'Reservas Recurrentes' },
-    { value: 'borderoux', label: 'Liquidaciones Borderoux' }
+    { value: 'mensual', label: 'Reporte Mensualidades Escuelas' },
+    { value: 'borderoux', label: 'Reporte Borderoux' },
+    { value: 'services', label: 'Liquidaciones de Servicios' },
+    { value: 'resume', label: 'Resumen de datos activos' }
   ];
 
   paymentTypeOptions = TipoCobro
@@ -72,8 +81,9 @@ export class ListReportComponent implements OnInit {
   async ngOnInit() {    
     this.route.paramMap.subscribe(params => {
       const tipoReporte = params.get('tipoReporte');
-      if (tipoReporte && ['mensual', 'puntual', 'recurrente', 'borderoux'].includes(tipoReporte)) {
-        this.reportType = tipoReporte;
+      const reportType = tipoReporte ?? this.route.snapshot.routeConfig?.path;
+      if (reportType && ['mensual', 'puntual', 'resagados', 'recurrente', 'borderoux', 'services', 'resume'].includes(reportType)) {
+        this.reportType = reportType;
         this.updateTitle();
       }
     });
@@ -97,6 +107,15 @@ export class ListReportComponent implements OnInit {
       case 'borderoux':
         this.title = 'Liquidaciones Borderoux';
         break;
+      case 'resagados':
+        this.title = 'Reservas Puntuales Rezagadas';
+        break;
+      case 'services':
+        this.title = 'Liquidaciones de Servicios';
+        break;
+      case 'resume':
+        this.title = 'Resumen de datos activos';
+        break;
       case 'mensual':
       default:
         this.title = 'Reservas Mensuales';
@@ -109,6 +128,23 @@ export class ListReportComponent implements OnInit {
   }
 
   applyFilters() {
+    if (this.reportType === 'resume') {
+      this.showLoading = true;
+      this.reportsService.getActiveSummaryReport(
+        this.formatDateToDDMMYYYY(new Date(this.dateCorte))
+      ).subscribe({
+        next: data => {
+          this.displayPDF(data);
+          this.showLoading = false;
+        },
+        error: error => {
+          console.error('Error generating active data summary:', error);
+          this.showLoading = false;
+          alert('Error al generar el resumen de datos activos');
+        }
+      });
+      return;
+    }
     if (!this.date || !this.date.from || !this.date.to) {
       alert('Por favor seleccione un rango de fechas');
       return;
@@ -129,6 +165,12 @@ export class ListReportComponent implements OnInit {
       case 'borderoux':
         this.generateBorderouxReport(fechaIni, fechaFin);
         break;
+      case 'resagados':
+        this.generateResagadosReport(fechaIni, fechaFin);
+        break;
+      case 'services':
+        this.generateServicesReport(fechaIni, fechaFin);
+        break;
       default:
         this.generateMensualesReport(fechaIni, fechaFin);
         break;
@@ -141,18 +183,51 @@ export class ListReportComponent implements OnInit {
       fechaFin,
       this.status,
       this.cancha,
-      this.escuelita
-    ).subscribe(
-      (data: ArrayBuffer) => {
+      this.escuelita,
+      this.paymentStatus
+    ).subscribe({
+      next: (data: ArrayBuffer) => {
         this.displayPDF(data);
         this.showLoading = false;
       },
-      (error) => {
+      error: error => {
         console.error('Error generating Borderoux report:', error);
         this.showLoading = false;
         alert('Error al generar el reporte de liquidaciones Borderoux');
       }
-    );
+    });
+  }
+
+  private generateResagadosReport(fechaIni: string, fechaFin: string) {
+    this.reportsService.getResagadosReport(
+      fechaIni, fechaFin, this.status, this.cancha, this.escuelita, this.paymentStatus
+    ).subscribe({
+      next: data => {
+        this.displayPDF(data);
+        this.showLoading = false;
+      },
+      error: error => {
+        console.error('Error generating puntual rezagadas report:', error);
+        this.showLoading = false;
+        alert('Error al generar el reporte de reservas puntuales rezagadas');
+      }
+    });
+  }
+
+  private generateServicesReport(fechaIni: string, fechaFin: string) {
+    this.reportsService.getServicesReport(
+      fechaIni, fechaFin, this.status, this.cancha, this.escuelita, this.paymentStatus
+    ).subscribe({
+      next: data => {
+        this.displayPDF(data);
+        this.showLoading = false;
+      },
+      error: error => {
+        console.error('Error generating services liquidation report:', error);
+        this.showLoading = false;
+        alert('Error al generar el reporte de liquidaciones de servicios');
+      }
+    });
   }
 
   private formatDateToDDMMYYYY(date: Date): string {
@@ -168,7 +243,8 @@ export class ListReportComponent implements OnInit {
       fechaFin, 
       this.paymentType, 
       this.status,
-      this.cancha
+      this.cancha,
+      this.paymentStatus
     ).subscribe(
       (data: ArrayBuffer) => {
         this.displayPDF(data);
@@ -188,7 +264,8 @@ export class ListReportComponent implements OnInit {
       fechaFin, 
       this.paymentType, 
       this.status,
-      this.cancha
+      this.cancha,
+      this.paymentStatus
     ).subscribe(
       (data: ArrayBuffer) => {
         this.displayPDF(data);
@@ -225,7 +302,8 @@ export class ListReportComponent implements OnInit {
       fechaFin,
       this.status,
       this.escuelita,
-      contribuyenteParam
+      contribuyenteParam,
+      this.paymentStatus
     ).subscribe(
       (data: ArrayBuffer) => {
         this.displayPDF(data);
@@ -255,7 +333,8 @@ getVistaMensualLabel(): string {
       fechaIni, 
       fechaFin, 
       this.status,
-      this.escuelita
+      this.escuelita,
+      this.paymentStatus
     ).subscribe(
       (data: ArrayBuffer) => {
         this.displayPDF(data);
@@ -276,7 +355,8 @@ getVistaMensualLabel(): string {
       fechaFin, 
       this.status,
       matriculaParam,
-      this.estudiante
+      this.estudiante,
+      this.paymentStatus
     ).subscribe(
       (data: ArrayBuffer) => {
         this.displayPDF(data);
@@ -305,6 +385,11 @@ getVistaMensualLabel(): string {
     return option ? option.label : statusValue;
   }
 
+  getPaymentStatusLabel(statusValue: string): string {
+    const option = this.paymentStatusOptions.find(opt => opt.value === statusValue);
+    return option ? option.label : statusValue;
+  }
+
   getPaymentTypeLabel(paymentValue: string): string {
     const option = this.paymentTypeOptions.find(opt => opt.value === paymentValue);
     return option ? option.label : paymentValue;
@@ -316,10 +401,16 @@ getVistaMensualLabel(): string {
   }
 
   getDateRangeLabel(): string {
-    if (this.reportType === 'borderoux') return 'Intervalo de fechas de registro';
+    if (this.reportType === 'resume') return 'Fecha de corte';
+    if (this.reportType === 'borderoux' || this.reportType === 'resagados') return 'Intervalo de fechas de actividad';
+    if (this.reportType === 'services') return 'Intervalo de fechas del servicio';
     return this.reportType === 'puntual'
       ? 'Intervalo de fechas de uso'
-      : 'Intervalo de fechas de reserva';
+      : this.reportType === 'recurrente'
+        ? 'Intervalo de fechas programadas'
+        : this.reportType === 'mensual'
+          ? 'Mes/año de la mensualidad'
+          : 'Intervalo de fechas';
   }
 
   getCanchaLabel(canchaValue: string): string {

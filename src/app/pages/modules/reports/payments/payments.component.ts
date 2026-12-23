@@ -1,6 +1,7 @@
 import { Component, ElementRef, ViewChild } from '@angular/core';
 import { Spanish } from 'flatpickr/dist/l10n/es';
 import { ReportsService } from 'src/app/core/services/api/reportes.service';
+import { StatusUtils } from 'src/app/core/constants/Estados';
 
 @Component({
   selector: 'app-payments',
@@ -14,6 +15,20 @@ export class PaymentsCompoment {
 
   date!: { from: Date, to: Date };
   Spanish = Spanish; 
+  incomeType = 'TODO';
+  paymentStatus = 'PAGADO';
+  incomeTypeOptions = [
+    { value: 'TODO', label: 'Todos los tipos' },
+    { value: 'puntuales', label: 'Puntuales y puntuales rezagadas' },
+    { value: 'recurrentes', label: 'Recurrentes' },
+    { value: 'mensualidades', label: 'Mensualidades de escuelas' },
+    { value: 'servicios', label: 'Servicios' },
+    { value: 'borderoux', label: 'Borderoux' }
+  ];
+  paymentStatusOptions = [
+    { value: 'TODO', label: 'Todos los estados de pago' },
+    ...StatusUtils.getPaymentStatusOptions()
+  ];
 
   @ViewChild('pdfViewer') pdfViewer!: ElementRef;
 
@@ -27,18 +42,15 @@ export class PaymentsCompoment {
   }
 
   applyFilters() {
-    let fecha_ini = '';
-    let fecha_fin = '';
-    
-    if (this.date && this.date.from && this.date.to) {
-      const fromDate = new Date(this.date.from);
-      const toDate = new Date(this.date.to);
-      fecha_ini = this.formatDateToDDMMYYYY(fromDate);
-      fecha_fin = this.formatDateToDDMMYYYY(toDate);
+    if (!this.date?.from || !this.date?.to) {
+      alert('Por favor seleccione un rango de fechas');
+      return;
     }
-  
+
+    const fecha_ini = this.formatDateToDDMMYYYY(new Date(this.date.from));
+    const fecha_fin = this.formatDateToDDMMYYYY(new Date(this.date.to));
     this.showLoading = true;
-    this.generatePdfReport(fecha_ini, fecha_fin);
+    this.generatePdfReport(fecha_ini, fecha_fin, this.incomeType, this.paymentStatus);
   }
 
   private formatDateToDDMMYYYY(date: Date): string {
@@ -49,8 +61,8 @@ export class PaymentsCompoment {
   }
   
   /* API Services */
-  private generatePdfReport(fecha_ini: string, fecha_fin: string) {
-    this.reportsService.getPaymentsReport(fecha_ini, fecha_fin).subscribe(
+  private generatePdfReport(fecha_ini: string, fecha_fin: string, tipoIngreso: string, estadoPago: string) {
+    this.reportsService.getPaymentsReport(fecha_ini, fecha_fin, tipoIngreso, estadoPago).subscribe(
       (data: ArrayBuffer) => {
         const file = new Blob([data], { type: 'application/pdf' });
         const fileURL = URL.createObjectURL(file);

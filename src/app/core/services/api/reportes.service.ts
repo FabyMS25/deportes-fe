@@ -20,7 +20,8 @@ export class ReportsService {
     fechafin: string, 
     tipocobro: string = 'TODO', 
     estado: string = 'TODO',
-    cancha: string = 'TODO'
+    cancha: string = 'TODO',
+    estadoPago: string = 'TODO'
   ): Observable<ArrayBuffer> {
     let params = new HttpParams();
     params = params.append('fechaini', fechaini);
@@ -28,6 +29,7 @@ export class ReportsService {
     params = params.append('tipocobro', tipocobro);
     params = params.append('estado', estado);
     params = params.append('cancha', cancha);
+    params = params.append('estadoPago', estadoPago);
     
     return apiGet<ArrayBuffer>(this.http, `${this.apiUrl}/lista-Reservas`, 'generar reporte de reservas puntuales', {
       responseType: 'arraybuffer',
@@ -40,7 +42,8 @@ export class ReportsService {
     fechafin: string, 
     tipocobro: string = 'TODO', 
     estado: string = 'TODO',
-    cancha: string = 'TODO'
+    cancha: string = 'TODO',
+    estadoPago: string = 'TODO'
   ): Observable<ArrayBuffer> {
     let params = new HttpParams();
     params = params.append('fechaini', fechaini);
@@ -48,6 +51,7 @@ export class ReportsService {
     params = params.append('tipocobro', tipocobro);
     params = params.append('estado', estado);
     params = params.append('cancha', cancha);
+    params = params.append('estadoPago', estadoPago);
     return apiGet<ArrayBuffer>(this.http, `${this.apiUrl}/lista-Recurrentes`, 'generar reporte de reservas recurrentes', {
       responseType: 'arraybuffer',
       params
@@ -59,14 +63,14 @@ export class ReportsService {
     fechafin: string, 
     estado: string = 'TODO',
     escuelita: string = 'TODO',
-    estudiante: string = 'TODO'
+    estadoPago: string = 'TODO'
   ): Observable<ArrayBuffer> {
     let params = new HttpParams();
     params = params.append('fechaini', fechaini);
     params = params.append('fechafin', fechafin);
     params = params.append('estado', estado);
     params = params.append('escuelita', escuelita);
-    params = params.append('estudiante', estudiante);
+    params = params.append('estadoPago', estadoPago);
     return apiGet<ArrayBuffer>(this.http, `${this.apiUrl}/lista-mensuales`, 'generar reporte mensual', {
       responseType: 'arraybuffer',
       params
@@ -78,14 +82,16 @@ export class ReportsService {
     fechaFin: string,
     estado: string = 'TODO',
     complejo: string = 'TODO',
-    organizacion: string = 'TODO'
+    organizacion: string = 'TODO',
+    estadoPago: string = 'TODO'
   ): Observable<ArrayBuffer> {
     const params = new HttpParams()
       .set('fechaIni', fechaIni)
       .set('fechaFin', fechaFin)
       .set('estado', estado)
       .set('complejo', complejo)
-      .set('organizacion', organizacion);
+      .set('organizacion', organizacion)
+      .set('estadoPago', estadoPago);
 
     return apiGet<ArrayBuffer>(this.http, `${this.apiUrl}/lista-borderoux`, 'generar reporte Borderoux', {
       responseType: 'arraybuffer',
@@ -98,7 +104,8 @@ export class ReportsService {
     fechafin: string, 
     estado: string = 'TODO',
     matricula: string = 'TODO',
-    alumno: string = 'TODO'
+    alumno: string = 'TODO',
+    estadoPago: string = 'TODO'
   ): Observable<ArrayBuffer> {
     let params = new HttpParams();
     params = params.append('fechaini', fechaini);
@@ -106,6 +113,7 @@ export class ReportsService {
     params = params.append('estado', estado);
     params = params.append('matricula', matricula);
     params = params.append('alumno', alumno);
+    params = params.append('estadoPago', estadoPago);
     
     return apiGet<ArrayBuffer>(this.http, `${this.apiUrl}/lista-alumno`, 'generar reporte mensual por estudiante', {
       responseType: 'arraybuffer',
@@ -113,10 +121,17 @@ export class ReportsService {
     });
   }
   
-  getPaymentsReport(fecha_ini: string, fecha_fin: string): Observable<ArrayBuffer> {
+  getPaymentsReport(
+    fecha_ini: string,
+    fecha_fin: string,
+    tipoIngreso: string = 'TODO',
+    estadoPago: string = 'PAGADO'
+  ): Observable<ArrayBuffer> {
     let params = new HttpParams();
     params = params.append('fecha_ini', fecha_ini);
     params = params.append('fecha_fin', fecha_fin);
+    params = params.append('tipoIngreso', tipoIngreso);
+    params = params.append('estadoPago', estadoPago);
     
     return apiGet<ArrayBuffer>(this.http, `${this.apiUrl}/lista-Pagos`, 'generar reporte de pagos', {
       responseType: 'arraybuffer',
@@ -129,7 +144,8 @@ export class ReportsService {
     fecha_fin: string,
     estado: string = 'TODO',
     escuela: string = 'TODO',
-    contribuyente: string = 'TODO'
+    contribuyente: string = 'TODO',
+    estadoPago: string = 'TODO'
   ): Observable<ArrayBuffer> {
 
     let params = new HttpParams();
@@ -139,6 +155,7 @@ export class ReportsService {
     params = params.append('estado', estado);
     params = params.append('escuela', escuela);
     params = params.append('contribuyente', contribuyente);
+    params = params.append('estadoPago', estadoPago);
 
     return apiGet<ArrayBuffer>(
       this.http,
@@ -149,6 +166,56 @@ export class ReportsService {
         params
       }
     );
+  }
+
+  getResagadosReport(
+    fechaIni: string,
+    fechaFin: string,
+    estado: string = 'TODO',
+    complejo: string = 'TODO',
+    organizacion: string = 'TODO',
+    estadoPago: string = 'TODO'
+  ): Observable<ArrayBuffer> {
+    const params = new HttpParams()
+      .set('fechaIni', fechaIni)
+      .set('fechaFin', fechaFin)
+      .set('estado', estado)
+      .set('complejo', complejo)
+      .set('organizacion', organizacion)
+      .set('estadoPago', estadoPago);
+    return apiGet<ArrayBuffer>(this.http, `${this.apiUrl}/lista-resagados`, 'generar reporte de reservas puntuales rezagadas', {
+      responseType: 'arraybuffer',
+      params
+    });
+  }
+
+  getServicesReport(
+    fechaIni: string,
+    fechaFin: string,
+    estado: string = 'TODO',
+    complejo: string = 'TODO',
+    organizacion: string = 'TODO',
+    estadoPago: string = 'TODO'
+  ): Observable<ArrayBuffer> {
+    const params = new HttpParams()
+      .set('fechaIni', fechaIni)
+      .set('fechaFin', fechaFin)
+      .set('estado', estado)
+      .set('complejo', complejo)
+      .set('organizacion', organizacion)
+      .set('estadoPago', estadoPago);
+    return apiGet<ArrayBuffer>(this.http, `${this.apiUrl}/lista-services`, 'generar reporte de liquidaciones de servicios', {
+      responseType: 'arraybuffer',
+      params
+    });
+  }
+
+  getActiveSummaryReport(fechaCorte: string): Observable<ArrayBuffer> {
+    const params = new HttpParams().set('fechaCorte', fechaCorte);
+    return apiGet<ArrayBuffer>(this.http, `${this.apiUrl}/resume`, 'generar resumen de datos activos', {
+      responseType: 'arraybuffer',
+      params
+    });
   }
 
   getTicketReservaPuntual(uuid: string): Observable<ArrayBuffer> {

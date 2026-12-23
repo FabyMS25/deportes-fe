@@ -11,7 +11,7 @@
                 <div >
                 <form (ngSubmit)="applyFilters()">
                     <div class="row g-3">
-                        <div class="col-xxl-6 col-sm-6">
+                        <div class="col-xxl-4 col-sm-6">
                             <div>
                                 <input type="text" 
                                     class="form-control" 
@@ -24,14 +24,30 @@
                                     [altInput]="true"
                                     [altFormat]="'F j, Y'"
                                     dateFormat="Y-m-d"
-                                    [locale]="Spanish">                             
+                                    [locale]="Spanish"
+                                    required>
                             </div>
+                        </div>
+                        <div class="col-xxl-3 col-sm-6">
+                            <select class="form-control" name="incomeType" [(ngModel)]="incomeType">
+                                <option *ngFor="let option of incomeTypeOptions" [value]="option.value">
+                                    {{ option.label }}
+                                </option>
+                            </select>
+                        </div>
+                        <div class="col-xxl-3 col-sm-6">
+                            <select class="form-control" name="paymentStatus" [(ngModel)]="paymentStatus">
+                                <option *ngFor="let option of paymentStatusOptions" [value]="option.value">
+                                    {{ option.label }}
+                                </option>
+                            </select>
                         </div>
                         <div class="col-xxl-2 col-sm-4">
                             <div>
-                                <button type="submit" class="btn btn-primary w-100">
+                                <button type="submit" class="btn btn-primary w-100" [disabled]="showLoading">
                                     <i class="ri-equalizer-fill mx-1 align-bottom"></i>
-                                    Generar
+                                    <span *ngIf="!showLoading">Generar</span>
+                                    <span *ngIf="showLoading">Generando...</span>
                                 </button>
                             </div>
                         </div>

@@ -13,6 +13,10 @@ const routes: Routes = [
     path: "list/:tipoReporte",
     component: ListReportComponent
   },
+  {
+    path: "resume",
+    component: ListReportComponent
+  }
 ];
 
 @NgModule({

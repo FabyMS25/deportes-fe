@@ -306,8 +306,14 @@ Los reportes se generan con la acción `GENERAR` y se filtran según el alcance 
 
 - ingresos: `/reports/payments`;
 - reservas puntuales: `/reports/list/puntual`;
+- reservas puntuales rezagadas: `/reports/list/resagados`;
 - reservas recurrentes: `/reports/list/recurrente`;
-- mensualidades: `/reports/list/mensual`.
+- mensualidades: `/reports/list/mensual`;
+- liquidaciones de servicios (sin el detalle de libro): `/reports/list/services`;
+- liquidaciones Borderoux: `/reports/list/borderoux`;
+- resumen de complejos, campos y tarifas activas a una fecha de corte: `/reports/resume`.
+
+Los rangos se aplican a la fecha de uso puntual, al período programado recurrente, al mes/año de mensualidad, a la fecha de actividad Borderoux/rezagada y al período de la liquidación de servicios, respectivamente. El reporte de ingresos usa la fecha del pago y permite filtrar tipo de reserva y estado de pago; por defecto muestra pagos `PAGADO`. El resumen de gestión incluye complejos y campos operativos activos y las tarifas activas cuya vigencia cubre la fecha de corte.
 
 El ticket se habilita mediante `GENERAR TICKET` y representa el resultado registrado por el sistema. No debe generarse como comprobante de pago antes de la confirmación requerida.
 
