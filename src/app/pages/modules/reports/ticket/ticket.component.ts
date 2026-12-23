@@ -90,7 +90,9 @@ export class TicketComponent implements OnChanges {
 
   private async generatePdfReport(reserva: any) {
     let observable;
-    if (reserva.tipoReserva === 'borderoux' || this.bookingType === 'borderoux') {
+    if (reserva.tipoReserva === 'services' || this.bookingType === 'services') {
+      observable = this.reportsService.getTicketServices(reserva.uuid);
+    } else if (reserva.tipoReserva === 'borderoux' || this.bookingType === 'borderoux') {
       observable = this.reportsService.getTicketBorderoux(reserva.uuid);
     } else if (reserva.tipoReserva === 'periodo') {
           observable = this.reportsService.getTicketByPeriodo(reserva.uuid);
@@ -146,7 +148,9 @@ export class TicketComponent implements OnChanges {
     }
     const filename = `ticket_${this.reservationData.numeroReserva || 'reserva'}.pdf`;
     let observable;
-    if (this.reservationData.tipoReserva === 'borderoux' || this.bookingType === 'borderoux') {
+    if (this.reservationData.tipoReserva === 'services' || this.bookingType === 'services') {
+      observable = this.reportsService.getTicketServices(this.reservationData.uuid);
+    } else if (this.reservationData.tipoReserva === 'borderoux' || this.bookingType === 'borderoux') {
       observable = this.reportsService.getTicketBorderoux(this.reservationData.uuid);
     } else if (this.reservationData.tipoReserva === 'periodo') {
       observable = this.reportsService.getTicketByPeriodo(this.reservationData.uuid);
@@ -348,11 +352,11 @@ export class TicketComponent implements OnChanges {
   }
   private getObservaciones(reserva: any): string {
     if (reserva.tipoReserva === 'puntual') {
-      return reserva.reservaPuntualDto?.observaciones || 'Ninguna';
+      return reserva.observaciones || 'Ninguna';
     } else if (reserva.tipoReserva === 'periodo') {
       return reserva.observaciones || 'Ninguna';
     } else {
-      return reserva.reservaRecurrenteDto?.observaciones || 'Ninguna';
+      return reserva.observaciones || 'Ninguna';
     }
   }
 

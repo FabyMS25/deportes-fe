@@ -7,7 +7,7 @@ import { ReservaService } from 'src/app/core/services/api/reserva.service';
 import { EstadoReserva, EstadoValidacion, StatusUtils } from 'src/app/core/constants/Estados';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthenticationService } from 'src/app/core/services/auth.service';
-import { take } from 'rxjs';
+import { firstValueFrom, take } from 'rxjs';
 import { Pago } from 'src/app/core/models/pago.model';
 import { PagoService } from 'src/app/core/services/api/pago.service';
 
@@ -34,10 +34,10 @@ export class DashboardComponent implements OnInit {
   ];
 
   userData: any;
-  loading: boolean = true;
 
   analyticsChart!: any;
   selectedRevenueRange: string = 'all';
+  private historicalDataLoaded = false;
   num: number = 0;
   option = {
     startVal: this.num,
@@ -67,15 +67,48 @@ export class DashboardComponent implements OnInit {
         this.toastService.showLoginStatus(event);
       });
     }
+    const { startDate, endDate } = this.getDashboardDateRange();
+    let reservations: Reserva[];
+    let payments: Pago[];
     try {
-      await Promise.all([this.getReservations(), this.getPayments()]);
-      this.setRevenueValue(this.selectedRevenueRange);
-      this.filteredReservations = this.processReservations('Year');
-      this._GestionActualCharts();
-      this._StackedColumnChart();
-    } catch (error) {
-      console.error('Error during initialization:', error);
+      [reservations, payments] = await Promise.all([
+        this.getReservations(startDate, endDate),
+        this.getPayments(startDate, endDate)
+      ]);
+    } catch {
+      return;
     }
+
+    this.reservationsList = reservations;
+    this.paymentsList = payments;
+    this._GestionActualCharts();
+    this.filteredReservations = this.processReservations('Year');
+
+    try {
+      const allHistoryStart = new Date(0);
+      [reservations, payments] = await Promise.all([
+        this.getReservations(allHistoryStart, endDate),
+        this.getPayments(allHistoryStart, endDate)
+      ]);
+    } catch {
+      return;
+    }
+
+    this.reservationsList = reservations;
+    this.paymentsList = payments;
+    this.historicalDataLoaded = true;
+    this.setRevenueValue(this.selectedRevenueRange);
+    this.filteredReservations = this.processReservations('Year');
+    this._GestionActualCharts();
+    this._StackedColumnChart();
+  }
+
+  private getDashboardDateRange(): { startDate: Date; endDate: Date } {
+    const now = new Date();
+    return {
+      startDate: new Date(now.getFullYear(), 0, 1, 0, 0, 0, 0),
+      endDate: now
+    };
   }
 
 
@@ -192,6 +225,10 @@ export class DashboardComponent implements OnInit {
 
   setRevenueValue(value: string) {
     this.selectedRevenueRange = value;
+    if (!this.historicalDataLoaded) {
+      return;
+    }
+
     const currentDate = new Date();
     let temp: Reserva[] = [];
     let tempPayments: Pago[] = [];
@@ -917,27 +954,44 @@ private processMonthlyData(reservas: Reserva[], labels: string[], payments: Pago
       this.getStatusThemeColor(EstadoReserva.PENDIENTE),
       this.getStatusThemeColor(EstadoReserva.CANCELADA)
     ];
-    const labels = this.getLabels('6M');
     const topComplexes = this.processReservations('6M').slice(0, 4);
+    const topComplexNames = new Set(topComplexes.map(complex => complex.complexName));
+    const statusCounts = new Map<string, { successful: number; pending: number; cancelled: number }>();
+    const currentDate = new Date();
+    const startDate = new Date(currentDate.getFullYear(), currentDate.getMonth() - 5, 1);
+    const endDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+
+    for (const reserva of this.reservationsList) {
+      const complexName = reserva.campoDeportivoDto?.complejoDto?.nombre;
+      if (!complexName || !topComplexNames.has(complexName)) continue;
+
+      const reservaDate = new Date(reserva.fechaReserva);
+      if (reservaDate < startDate || reservaDate > endDate) continue;
+
+      const counts = statusCounts.get(complexName) || { successful: 0, pending: 0, cancelled: 0 };
+      if (this.successfulReservationStates.includes(reserva.estadoReserva)) {
+        counts.successful++;
+      } else if ([EstadoReserva.PENDIENTE, EstadoReserva.SOLICITADA].includes(reserva.estadoReserva)) {
+        counts.pending++;
+      } else if ([EstadoReserva.CANCELADA, EstadoReserva.EXPIRADA, EstadoReserva.NO_SHOW].includes(reserva.estadoReserva)) {
+        counts.cancelled++;
+      }
+      statusCounts.set(complexName, counts);
+    }
+
     const successfulSeries = {
       name: "Exitosas (Pagadas/Completadas/En Curso)",
-      data: topComplexes.map(complex => 
-        this.getComplexStatusData(complex.complexName, labels, this.successfulReservationStates)
-      )
+      data: topComplexes.map(complex => statusCounts.get(complex.complexName)?.successful || 0)
     };
 
     const pendingSeries = {
       name: "Pendientes/Solicitadas",
-      data: topComplexes.map(complex => 
-        this.getComplexStatusData(complex.complexName, labels, [EstadoReserva.PENDIENTE, EstadoReserva.SOLICITADA])
-      )
+      data: topComplexes.map(complex => statusCounts.get(complex.complexName)?.pending || 0)
     };
 
     const cancelledSeries = {
       name: "Canceladas/Expiradas/No Show",
-      data: topComplexes.map(complex => 
-        this.getComplexStatusData(complex.complexName, labels, [EstadoReserva.CANCELADA, EstadoReserva.EXPIRADA, EstadoReserva.NO_SHOW])
-      )
+      data: topComplexes.map(complex => statusCounts.get(complex.complexName)?.cancelled || 0)
     };
 
     this.StackedColumnChart = {
@@ -1017,27 +1071,13 @@ private processMonthlyData(reservas: Reserva[], labels: string[], payments: Pago
     };
   }
 
-  private getComplexStatusData(complexName: string, labels: string[], statuses: EstadoReserva[]): number {
-    const currentDate = new Date();
-    const startDate = new Date(currentDate.getFullYear(), currentDate.getMonth() - 5, 1);
-    const endDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
-
-    return this.reservationsList
-      .filter(reserva => {
-        const reservaDate = new Date(reserva.fechaReserva);
-        return statuses.includes(reserva.estadoReserva) &&
-               reserva.campoDeportivoDto?.complejoDto?.nombre === complexName &&
-               reservaDate >= startDate && reservaDate <= endDate;
-      })
-      .length;
-  }
-
   /* API Services */
-  private async getPayments() {
+  private async getPayments(startDate: Date, endDate: Date): Promise<Pago[]> {
     try {
-      this.paymentsList = await this.pagosService.getAll().toPromise() || [];
+      return await firstValueFrom(this.pagosService.getByDate(startDate, endDate));
     } catch (error) {
-      Swal.fire({
+      console.error('Error al obtener los pagos para calcular los ingresos:', error);
+      await Swal.fire({
         text: 'Error al obtener los pagos para calcular los ingresos',
         icon: 'error',
         confirmButtonColor: '#299cdb'
@@ -1046,35 +1086,20 @@ private processMonthlyData(reservas: Reserva[], labels: string[], payments: Pago
     }
   }
 
-  private async getReservations() {
+  private async getReservations(startDate: Date, endDate: Date): Promise<Reserva[]> {
     try {
-      this.loading = true;
-      const allReservations = await this.getAllPages(0, []);
-      this.reservationsList = allReservations;
+      return await firstValueFrom(
+        this.reservasService.getAllByReservationDate(startDate, endDate)
+      );
     } catch (error) {
-      Swal.fire({
+      console.error('Error al obtener las reservas:', error);
+      void Swal.fire({
         text: 'Error al obtener las reservas',
         icon: 'error',
         confirmButtonColor: '#299cdb'
       });
-    } finally {
-      this.loading = false;
+      throw error;
     }
   }
 
-  private async getAllPages(page: number, accumulatedData: any[]): Promise<any[]> {
-    const data: any = await this.reservasService.getAll(page, 20).toPromise();
-    if (data) {
-      const newData = accumulatedData.concat(data.content);
-      const pageInfo = data;
-      if (!pageInfo.last) {
-        return this.getAllPages(page + 1, newData);
-      } else {
-        return newData;
-      }
-    } else {
-      console.error('Error en la respuesta de la API', data);
-      return accumulatedData;
-    }
-  }
 }

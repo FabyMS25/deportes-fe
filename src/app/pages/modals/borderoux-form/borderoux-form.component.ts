@@ -1,5 +1,7 @@
+import { GlobalComponent } from 'src/app/global-component';
 import { Component, Input, OnInit, Optional } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { TranslateModule } from '@ngx-translate/core';
 import { FormsModule } from '@angular/forms';
 import { NgbActiveModal, NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { firstValueFrom } from 'rxjs';
@@ -31,7 +33,7 @@ type TalonarioField = 'precioBoleta' | 'numeroInicial' | 'numeroFinal' | 'cantid
 @Component({
   selector: 'app-borderoux-form',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, TranslateModule],
   templateUrl: './borderoux-form.component.html',
   styleUrls: ['./borderoux-form.component.scss']
 })
@@ -60,6 +62,7 @@ export class BorderouxFormComponent implements OnInit {
   intervalEndDate = '';
   lateFields: CampoDeportivo[] = [];
   porcentaje: number | null = null;
+  observaciones = '';
   actividades: any[] = [];
   private clasificadorBorderoux?: ClasificadorRuat;
 
@@ -82,6 +85,10 @@ export class BorderouxFormComponent implements OnInit {
       this.cargarDesdeReserva();
       return;
     }
+
+    this.observaciones = this.esPuntualResagada
+      ? GlobalComponent.OBSERVACIONES_DEFAULTS.PUNTUALES_RESAGADAS
+      : GlobalComponent.OBSERVACIONES_DEFAULTS.BORDEROUX;
 
     if (this.esPagina) {
       this.isLoadingCatalogs = true;
@@ -165,7 +172,7 @@ export class BorderouxFormComponent implements OnInit {
 
     for (const field of this.lateFields) {
       for (const tariff of field.tarifasDtoList || []) {
-        if (!tariff.uuid || String(tariff.tipoCobro || '').trim().toLowerCase() !== 'por_hora') continue;
+        if (!tariff.uuid || !GlobalComponent.CLASIFICADORES_RUAT.PUNTUALES.includes(String(tariff.clasificadorRuatDto?.nombre || '').trim().toUpperCase())) continue;
         options.set(tariff.uuid, tariff);
       }
     }
@@ -176,6 +183,13 @@ export class BorderouxFormComponent implements OnInit {
   get selectedLateTariff(): Tarifa | undefined {
     return this.complexTariffOptions.find(tariff => tariff.uuid === this.lateTariffUuid);
   }
+
+  get lateIsPerPerson(): boolean {
+    return (this.selectedLateTariff || this.row?.tarifaDto)?.tipoCobro?.toLowerCase() === 'por_persona';
+  }
+
+  get lateUnit(): string { const tipo = (this.selectedLateTariff || this.row?.tarifaDto)?.tipoCobro?.toLowerCase(); return tipo === 'por_persona' ? 'persona' : tipo === 'por_evento' ? 'evento' : 'hora'; }
+  get lateQuantity(): string { return this.lateUnit === 'persona' ? 'personas' : this.lateUnit === 'evento' ? 'eventos' : 'horas'; }
 
   get porcentajesDisponibles(): { etiqueta: string; tipoOrganizacion?: string; porcentaje: number }[] {
     if (!this.esContribuyente) return this.presets;
@@ -277,7 +291,6 @@ export class BorderouxFormComponent implements OnInit {
       campoUuid: '',
       mostrarSelectorCampo: false,
       categoriaUuid: '',
-      observaciones: this.esPuntualResagada ? 'REGISTRO PUNTUAL REZAGADA' : 'REGISTRO BORDEROUX',
       talonarios: [{
         ...this.nuevoTalonario(),
         precioBoleta: this.esPuntualResagada && tariff
@@ -373,9 +386,10 @@ export class BorderouxFormComponent implements OnInit {
       .filter(field => field.tarifasDtoList?.some(item => item.uuid === tariff.uuid))
       .map(field => field.nombre)
       .join(', ');
-    const description = tariff.descripcion?.trim() || 'Tarifa por hora';
+    const unit = tariff.tipoCobro?.toLowerCase() === 'por_persona' ? 'persona' : tariff.tipoCobro?.toLowerCase() === 'por_evento' ? 'evento' : 'hora';
+    const description = tariff.descripcion?.trim() || `Tarifa por ${unit}`;
     const status = tariff.activo ? '' : ' · Inactiva';
-    return `${fieldNames} · ${description} · ${this.formatearMonto(tariff.precioBase)} Bs./hora${status}`;
+    return `${fieldNames} · ${description} · ${this.formatearMonto(tariff.precioBase)} Bs./${unit}${status}`;
   }
 
   camposDisponibles(actividad: any): CampoDeportivo[] {
@@ -543,17 +557,9 @@ export class BorderouxFormComponent implements OnInit {
       if (!actividad.complejoUuid) {
         errors.push(`Actividad ${activityNumber}: seleccione el complejo deportivo.`);
       }
-      const observaciones = actividad.observaciones.trim();
-      if (!observaciones) {
-        errors.push(`Actividad ${activityNumber}: ingrese observaciones para RUAT (mínimo 10 caracteres).`);
-      } else if (observaciones.length < 10) {
-        errors.push(`Actividad ${activityNumber}: las observaciones deben tener al menos 10 caracteres.`);
-      } else if (observaciones.length > 500) {
-        errors.push(`Actividad ${activityNumber}: las observaciones no pueden superar 500 caracteres.`);
-      }
       if (!actividad.talonarios.length) {
         errors.push(this.esPuntualResagada
-          ? `Día ${activityNumber}: agregue al menos un detalle de horas.`
+          ? `Día ${activityNumber}: agregue al menos un detalle de ${this.lateQuantity}.`
           : `Actividad ${activityNumber}: agregue al menos un talonario.`);
       }
       actividad.talonarios.forEach((talonario: any, ticketIndex: number) => {
@@ -565,8 +571,13 @@ export class BorderouxFormComponent implements OnInit {
       });
     });
 
-    if (this.obtenerTextoObservacionRuat().length > 500) {
-      errors.push('Las observaciones combinadas para RUAT no pueden superar 500 caracteres.');
+    const observacionesGenerales = this.observaciones.trim();
+    if (!observacionesGenerales) {
+      errors.push('Ingrese las observaciones generales de la liquidación.');
+    } else if (observacionesGenerales.length < 10) {
+      errors.push('Las observaciones deben tener al menos 10 caracteres.');
+    } else if (observacionesGenerales.length > 500) {
+      errors.push('Las observaciones no pueden superar 500 caracteres.');
     }
 
     if (!errors.length && !(this.totalLiquidacion > 0)) {
@@ -575,23 +586,15 @@ export class BorderouxFormComponent implements OnInit {
     return errors;
   }
 
-  getObservacionesError(actividad: any): string | null {
-    const observaciones = actividad.observaciones.trim();
-    if (!observaciones) return 'Ingrese observaciones para RUAT.';
-    if (observaciones.length < 10) return 'Ingrese al menos 10 caracteres.';
-    if (observaciones.length > 500) return 'No supere los 500 caracteres.';
-    return null;
-  }
-
   getTalonarioFieldError(talonario: any, field: TalonarioField): string | null {
     switch (field) {
       case 'precioBoleta': {
         const precio = Number(talonario.precioBoleta);
         if (talonario.precioBoleta === null || talonario.precioBoleta === undefined || !Number.isFinite(precio)) {
-          return this.esPuntualResagada ? 'Ingrese el precio por hora.' : 'Ingrese el precio por boleta.';
+          return this.esPuntualResagada ? `Ingrese el precio por ${this.lateUnit}.` : 'Ingrese el precio por boleta.';
         }
         return precio < 0 || (this.esPuntualResagada && precio === 0)
-          ? (this.esPuntualResagada ? 'El precio por hora debe ser mayor a cero.' : 'El precio no puede ser negativo.')
+          ? (this.esPuntualResagada ? `El precio por ${this.lateUnit} debe ser mayor a cero.` : 'El precio no puede ser negativo.')
           : null;
       }
       case 'numeroInicial': {
@@ -627,10 +630,10 @@ export class BorderouxFormComponent implements OnInit {
         const vendidas = Number(talonario.cantidadVendidaManual);
         if (talonario.cantidadVendidaManual === null || talonario.cantidadVendidaManual === undefined ||
             !Number.isFinite(vendidas)) {
-          return this.esPuntualResagada ? 'Ingrese el total de horas.' : 'Ingrese la cantidad de boletas vendidas.';
+          return this.esPuntualResagada ? `Ingrese el total de ${this.lateQuantity}.` : 'Ingrese la cantidad de boletas vendidas.';
         }
         return !Number.isInteger(vendidas) || vendidas < (this.esPuntualResagada ? 1 : 0)
-          ? (this.esPuntualResagada ? 'Use un total entero de horas mayor a cero.' : 'Use una cantidad entera igual o mayor a cero.')
+          ? (this.esPuntualResagada ? `Use un total entero de ${this.lateQuantity} mayor a cero.` : 'Use una cantidad entera igual o mayor a cero.')
           : null;
       }
       case 'cantidadAnuladas': {
@@ -671,7 +674,10 @@ export class BorderouxFormComponent implements OnInit {
 
     this.isLoading = true;
     try {
-      const clasificador = await this.obtenerClasificadorBorderoux();
+      const clasificador = this.esPuntualResagada ? this.selectedLateTariff?.clasificadorRuatDto : await this.obtenerClasificadorBorderoux();
+      if (!clasificador?.uuid || !clasificador.codigo || !clasificador.tipoArancel) {
+        throw new Error('La tarifa seleccionada no tiene un clasificador RUAT valido.');
+      }
       // Primero se emite la tasa en RUAT; sólo con la tasa confirmada se
       // registra la liquidación y sus actividades.
       const numeroTasa = await this.createTasaInRuat(clasificador);
@@ -830,18 +836,18 @@ export class BorderouxFormComponent implements OnInit {
       numeroTasa,
       clasificadorRuatId: clasificadorRuatId || '',
       montoTotal: this.totalLiquidacion,
+      observaciones: this.obtenerObservaciones(),
       organizacionDto: organizacion,
       contribuyenteDto: responsable,
       reservasBorderouxDtoList: this.actividades.map(actividad => {
         const campoDeportivoDto = this.obtenerCampoDeportivoSeleccionado(actividad);
         return {
           fechaActividad: actividad.fechaActividad,
-          ...(this.esPuntualResagada
-            ? {}
-            : { porcentajeAplicado: this.redondear(Number(this.porcentaje)) }),
+          porcentajeAplicado: this.esPuntualResagada
+            ? 100
+            : this.redondear(Number(this.porcentaje)),
           subtotal: this.subtotalActividad(actividad),
           categoriaDeportivaDto: actividad.categoriaUuid ? { uuid: actividad.categoriaUuid } : null,
-          observaciones: actividad.observaciones?.trim() || null,
           complejoDto: { uuid: actividad.complejoUuid },
           ...(campoDeportivoDto ? { campoDeportivoDto } : {}),
           talonariosDtoList: actividad.talonarios.map((talonario: any) => ({
@@ -895,7 +901,8 @@ export class BorderouxFormComponent implements OnInit {
     }
     if (!this.clasificadorBorderoux?.uuid
         || !this.clasificadorBorderoux.codigo
-        || !this.clasificadorBorderoux.tipoArancel) {
+        || !this.clasificadorBorderoux.tipoArancel
+        || !GlobalComponent.CLASIFICADORES_RUAT.BORDEROUX.includes(String(this.clasificadorBorderoux.nombre || '').trim().toUpperCase())) {
       throw new Error('El clasificador RUAT de liquidaciones Borderoux no está configurado correctamente.');
     }
     return this.clasificadorBorderoux;
@@ -933,7 +940,7 @@ export class BorderouxFormComponent implements OnInit {
           tipoArancel: clasificador.tipoArancel,
           monto: monto.toFixed(2)
         }],
-        observacion: this.obtenerObservacionRuat()
+        observacion: this.obtenerObservaciones()
       };
 
       this.ruatService.createTasa(ruatData, ruatData.codigoContribuyente).subscribe({
@@ -958,19 +965,12 @@ export class BorderouxFormComponent implements OnInit {
     });
   }
 
-  private obtenerObservacionRuat(): string {
-    const observacion = this.obtenerTextoObservacionRuat();
+  private obtenerObservaciones(): string {
+    const observacion = this.observaciones.trim();
     if (observacion.length < 10 || observacion.length > 500) {
-      throw new Error('Las observaciones para RUAT deben tener entre 10 y 500 caracteres.');
+      throw new Error('Las observaciones deben tener entre 10 y 500 caracteres.');
     }
     return observacion;
-  }
-
-  private obtenerTextoObservacionRuat(): string {
-    return [...new Set(this.actividades
-      .map(actividad => actividad.observaciones.trim())
-      .filter(Boolean))]
-      .join(' | ');
   }
 
   private saveReserva(payload: Partial<Reserva>): Promise<Reserva> {
@@ -1009,17 +1009,30 @@ export class BorderouxFormComponent implements OnInit {
         talonario.precioBoleta === null ? null : this.redondear(Number(talonario.precioBoleta))
       ])
     }));
-    return `${this.esPuntualResagada ? 'puntual-rezagada' : 'borderoux'}-tasa:${JSON.stringify({
+    const key = `${this.esPuntualResagada ? 'puntual-rezagada' : 'borderoux'}-tasa:${JSON.stringify({
       organizacion: this.organizacionUuid,
       responsable: this.responsableUuid,
       porcentaje: this.esPuntualResagada || this.porcentaje === null
         ? null : this.redondear(Number(this.porcentaje)),
       actividades
     })}`;
+    return this.esPuntualResagada ? key + ':clasificador:' + (this.selectedLateTariff?.clasificadorRuatDto?.codigo || '') : key;
   }
 
   private getIssuedTasa(): string | null {
-    try { return localStorage.getItem(this.issuedTasaStorageKey()); } catch { return null; }
+    try {
+      const key = this.issuedTasaStorageKey();
+      if (this.esPuntualResagada) {
+        const legacyKey = key.split(':clasificador:')[0];
+        const otherKey = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index))
+          .find(candidate => candidate !== null && candidate !== key
+            && (candidate === legacyKey || candidate.startsWith(legacyKey + ':clasificador:')));
+        if (otherKey && localStorage.getItem(otherKey)) {
+          throw new Error('Existe una tasa pendiente de un intento anterior. Verifique su clasificador y registro antes de continuar.');
+        }
+      }
+      return localStorage.getItem(key);
+    } catch (error) { if (error instanceof Error && error.message.startsWith('Existe una tasa')) throw error; return null; }
   }
 
   private rememberIssuedTasa(numeroTasa: string): void {
@@ -1034,6 +1047,7 @@ export class BorderouxFormComponent implements OnInit {
     const reserva = this.row;
     this.organizacionUuid = reserva?.organizacionDto?.uuid || '';
     this.responsableUuid = reserva?.contribuyenteDto?.uuid || '';
+    this.observaciones = reserva?.observaciones || '';
     this.porcentaje = reserva?.reservasBorderouxDtoList?.[0]?.porcentajeAplicado ?? null;
     this.actividades = (reserva?.reservasBorderouxDtoList || []).map(actividad => ({
       fechaActividad: this.normalizarFecha(actividad.fechaActividad),
@@ -1047,7 +1061,6 @@ export class BorderouxFormComponent implements OnInit {
       campoNombre: actividad.campoDeportivoDto?.nombre,
       mostrarSelectorCampo: false,
       categoriaUuid: actividad.categoriaDeportivaDto?.uuid || '',
-      observaciones: actividad.observaciones || '',
       talonarios: (actividad.talonariosDtoList || []).map(talonario => ({
         serieTalonario: talonario.serieTalonario || '',
         precioBoleta: talonario.precioBoleta,

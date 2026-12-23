@@ -1,3 +1,4 @@
+import { GlobalComponent } from 'src/app/global-component';
 import { UserRoleName, UserRoles } from 'src/app/core/constants/UserData';
 import { Component, Input, Output, EventEmitter, OnInit, OnChanges, SimpleChanges, ChangeDetectorRef, OnDestroy } from '@angular/core';
 import { Tarifa } from 'src/app/core/models/tarifa.model';
@@ -130,7 +131,7 @@ export class ScheduleSelectionComponent implements OnInit, OnChanges, OnDestroy 
       case 'por_evento':
         const diasEventos = this.getActiveNumericConfig(ClaveConfiguracion.DIAS_ANTICIPACION_EVENTOS);
         return diasEventos? diasEventos* 24:undefined;
-      case 'mensualidad': case 'por_sesion': case 'por_club':
+      case 'mensualidad': case 'por_sesion': 
         return this.getActiveNumericConfig(ClaveConfiguracion.HORAS_ANTICIPACION_RECURRENTES);
       default:
         return this.getActiveNumericConfig(ClaveConfiguracion.HORAS_ANTICIPACION_RESERVAS_PUNTUALES);
@@ -143,7 +144,7 @@ export class ScheduleSelectionComponent implements OnInit, OnChanges, OnDestroy 
     switch (this.dataTariff.tipoCobro) {
       case 'por_evento':
         return this.getConfigValueDisplay(ClaveConfiguracion.DIAS_ANTICIPACION_EVENTOS) ?? '';
-      case 'mensualidad': case 'por_sesion': case 'por_club':
+      case 'mensualidad': case 'por_sesion':
         return this.getConfigValueDisplay(ClaveConfiguracion.HORAS_ANTICIPACION_RECURRENTES) ?? '';
       default:
         return this.getConfigValueDisplay(ClaveConfiguracion.HORAS_ANTICIPACION_RESERVAS_PUNTUALES) ?? '';
@@ -1253,13 +1254,12 @@ export class ScheduleSelectionComponent implements OnInit, OnChanges, OnDestroy 
       const isWithinTariffTime = this.isTimeWithinTariff(slotStart, slotEnd);
       const applicableTariff = this.findApplicableTariffForTime(slotStart);
 
-      const PUNCTUAL_TYPES = ['por_hora', 'por_persona', 'por_evento'];
       const tariffConflict = !!(
         applicableTariff &&
         applicableTariff.uuid !== this.dataTariff.uuid &&
         this.dataTariff.desde &&
         this.dataTariff.hasta &&
-        PUNCTUAL_TYPES.includes(applicableTariff.tipoCobro)
+        GlobalComponent.CLASIFICADORES_RUAT.PUNTUALES.includes(String(applicableTariff.clasificadorRuatDto?.nombre || '').trim().toUpperCase())
       );
       const hasFullConflictFromService =
         !conflictingReservation &&
@@ -1386,14 +1386,13 @@ private getRecurrentRangesForDate(
       return this.dataTariff;
     }
 
-    const PUNCTUAL_TYPES = ['por_hora', 'por_persona', 'por_evento'];
     const timeMinutes = this.timeToMinutes(time);
 
     const applicable = this.dataField.tarifasDtoList.filter(tarifa =>
       tarifa.activo &&
       tarifa.desde &&
       tarifa.hasta &&
-      PUNCTUAL_TYPES.includes(tarifa.tipoCobro) &&  // Only punctual tariff types
+      GlobalComponent.CLASIFICADORES_RUAT.PUNTUALES.includes(String(tarifa.clasificadorRuatDto?.nombre || '').trim().toUpperCase()) &&  // Only punctual tariff types
       timeMinutes >= this.timeToMinutes(tarifa.desde) &&
       timeMinutes < this.timeToMinutes(tarifa.hasta)
     );
@@ -1409,13 +1408,12 @@ private getRecurrentRangesForDate(
       return;
     }
 
-    const PUNCTUAL_TYPES = ['por_hora', 'por_persona', 'por_evento'];
 
     const activePunctualTariffs = this.dataField.tarifasDtoList.filter(tarifa =>
       tarifa.activo &&
       tarifa.desde &&
       tarifa.hasta &&
-      PUNCTUAL_TYPES.includes(tarifa.tipoCobro)
+      GlobalComponent.CLASIFICADORES_RUAT.PUNTUALES.includes(String(tarifa.clasificadorRuatDto?.nombre || '').trim().toUpperCase())
     );
 
     this.applicableTariffs = activePunctualTariffs.filter(tarifa =>
@@ -1600,11 +1598,6 @@ calculateTariff(): void {
     case 'por_sesion':
       total = montoBase;
       this.tariffDetails.push(`Tarifa por sesión: Bs. ${montoBase.toFixed(2)}`);
-      break;
-
-    case 'por_club':
-      total = montoBase;
-      this.tariffDetails.push(`Tarifa club/organización: Bs. ${montoBase.toFixed(2)}`);
       break;
 
     default:

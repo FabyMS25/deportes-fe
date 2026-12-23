@@ -13,7 +13,6 @@ export interface ReservaPuntual {
   precioBaseAplicado?: number;
   categoria: string;
   superficie: string;
-  observaciones?: string;
   periodo?: string;
   
   reservaDto?: Reserva;

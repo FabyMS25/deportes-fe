@@ -32,6 +32,15 @@ import { AuthenticationService } from 'src/app/core/services/auth.service';
 import { ReservationConflictService, TimeRange } from '../reservation-conflict.service';
 import { obtenerDescripcionTipoCobro } from 'src/app/core/constants/TipoCobro';
 import { getPaymentValidationHours } from 'src/app/core/utils/configuracion-sistema.util';
+import { GlobalComponent } from 'src/app/global-component';
+
+function validarObservacion(control: AbstractControl): ValidationErrors | null {
+  const valor = String(control.value ?? '').trim();
+  if (!valor) return { required: true };
+  if (valor.length < 10) return { minlength: { requiredLength: 10, actualLength: valor.length } };
+  if (valor.length > 500) return { maxlength: { requiredLength: 500, actualLength: valor.length } };
+  return null;
+}
 interface PuntualSchedule {
   date: Date;
   start: string;
@@ -126,6 +135,7 @@ export class ReservationFormComponent implements OnInit, OnDestroy {
 
   private destroy$ = new Subject<void>();
   private formInitialized = false;
+  private organizationSelectionContributorUuid?: string;
 
   constructor(
     private fb: FormBuilder,
@@ -138,9 +148,6 @@ export class ReservationFormComponent implements OnInit, OnDestroy {
     private conflictService: ReservationConflictService
   ) {}
 
-  get requiresOrganizationForTariff(): boolean {
-    return this.bookingType === 'recurrente' && this.selectedTariff?.tipoCobro === 'por_club';
-  }
   get validHours(): number {
     return getPaymentValidationHours(
       this.systemConfigs,
@@ -167,8 +174,6 @@ export class ReservationFormComponent implements OnInit, OnDestroy {
         return diasEventos? diasEventos* 24:undefined;
       case 'mensualidad': 
       case 'por_sesion': 
-      case 'por_club':
-        return this.getActiveNumericConfig(ClaveConfiguracion.HORAS_ANTICIPACION_RECURRENTES);
       default:
         return this.getActiveNumericConfig(ClaveConfiguracion.HORAS_ANTICIPACION_RESERVAS_PUNTUALES);
     }
@@ -187,7 +192,6 @@ export class ReservationFormComponent implements OnInit, OnDestroy {
         return diasEventos ? `${diasEventos} días` : '';
       case 'mensualidad': 
       case 'por_sesion': 
-      case 'por_club':
         const diasRecurrentes = this.getActiveNumericConfig(ClaveConfiguracion.HORAS_ANTICIPACION_RECURRENTES);
         return diasRecurrentes ? `${diasRecurrentes} horas` : '';
       default:
@@ -214,8 +218,9 @@ export class ReservationFormComponent implements OnInit, OnDestroy {
     this.initializeUserContext();
     this.generateReservationNumber();
     this.initializeForm();
-    this.checkFreeReservationEligibility();
     this.checkOrganizationToggleEligibility();
+    this.checkFreeReservationEligibility();
+    this.calculateValidationRequirement();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -223,15 +228,13 @@ export class ReservationFormComponent implements OnInit, OnDestroy {
       this.selectedContribuyente = this.contribuyente;
       if (this.formInitialized) {
         this.updateFormWithContribuyente();
-        this.checkFreeReservationEligibility();
-        this.checkOrganizationToggleEligibility();
       }
     }
     if ((changes['selectedTariff'] || changes['selectedSchedule'] || changes['recurrentSchedule'] || changes['dataField'] || changes['systemConfigs']) && this.formInitialized) {
+      this.checkOrganizationToggleEligibility();
+      this.checkFreeReservationEligibility();
       this.calculateValidationRequirement();
       this.calculatePrice();
-      this.checkFreeReservationEligibility();
-      this.checkOrganizationToggleEligibility();
     }
   }
 
@@ -243,7 +246,6 @@ export class ReservationFormComponent implements OnInit, OnDestroy {
   private initializeUserContext(): void {
     if (!this.contribuyente) {
       this.loadContribuyentes();
-      this.loadOrganizations();   
     } else {      
       this.selectedContribuyente = this.contribuyente;
       if (this.userRole === 'Representante') {
@@ -254,31 +256,37 @@ export class ReservationFormComponent implements OnInit, OnDestroy {
   }
 
   private checkOrganizationToggleEligibility(): void {
-    const canUseOrganization = this.canClientUseOrganizationReservation();
-    if (this.requiresOrganizationForTariff && canUseOrganization) {
-      this.showOrganizationToggle = true;
-      this.reservationForm?.patchValue({ esParaOrganizacion: true }, { emitEvent: false });
-      if (this.selectedContribuyente?.organizacionesRepresentadas?.length) {
-        this.organizationsList = this.selectedContribuyente.organizacionesRepresentadas;
-      }
-      return;
-    }
-    if (this.requiresOrganizationForTariff && !canUseOrganization && !this.isInternalUser) {
-      this.showOrganizationToggle = false;
+    const organizations = this.selectedContribuyente?.organizacionesRepresentadas || [];
+    const contributorUuid = this.selectedContribuyente?.uuid;
+    const contributorChanged = contributorUuid !== this.organizationSelectionContributorUuid;
+    this.organizationSelectionContributorUuid = contributorUuid;
+    const canUseOrganization = this.isInternalUser || this.canClientUseOrganizationReservation();
+
+    this.organizationsList = organizations;
+    this.showOrganizationToggle = organizations.length > 0 && canUseOrganization;
+
+    if (!this.showOrganizationToggle) {
       this.selectedOrganization = undefined;
-      this.reservationForm?.patchValue({ esParaOrganizacion: false, organizacionDto: null }, { emitEvent: false });
+      this.reservationForm?.patchValue({
+        esParaOrganizacion: false,
+        organizacionDto: null
+      }, { emitEvent: false });
       return;
     }
-    if (this.isInternalUser) {
-      this.showOrganizationToggle = true;
-      this.organizationsList = this.selectedContribuyente?.organizacionesRepresentadas || []
-    } else if (this.userRole === 'Representante' && canUseOrganization) {
-      this.showOrganizationToggle = true;
-    } else if (this.selectedContribuyente?.organizacionesRepresentadas?.length && canUseOrganization) {
-      this.organizationsList = this.selectedContribuyente.organizacionesRepresentadas
-      this.showOrganizationToggle = true;
-    } else {
-      this.showOrganizationToggle = false;
+
+    if (organizations.length === 1) {
+      this.selectedOrganization = organizations[0];
+      this.reservationForm?.patchValue({
+        esParaOrganizacion: true,
+        organizacionDto: organizations[0]
+      }, { emitEvent: false });
+      return;
+    }
+
+    const organizationStillAvailable = organizations.some(organization =>
+      organization.uuid === this.selectedOrganization?.uuid
+    );
+    if (contributorChanged || !organizationStillAvailable) {
       this.selectedOrganization = undefined;
       this.reservationForm?.patchValue({
         esParaOrganizacion: false,
@@ -395,8 +403,10 @@ export class ReservationFormComponent implements OnInit, OnDestroy {
       categoria: [{ value: this.getTarifaCategories(), disabled: true }],
       superficie: [{ value: this.dataField?.superficieDto?.descripcion || '', disabled: true }],
       observaciones: [
-        'Reserva de Cancha Deportiva GAMQ', 
-        [Validators.required, Validators.minLength(10), Validators.maxLength(500)]
+        this.bookingType === 'recurrente'
+          ? GlobalComponent.OBSERVACIONES_DEFAULTS.RECURRENTES
+          : GlobalComponent.OBSERVACIONES_DEFAULTS.PUNTUALES,
+        [validarObservacion]
       ],
       aceptaTerminos: [false, [Validators.requiredTrue]],
       esReservaGratuita: [this.isFreeReservation],
@@ -422,9 +432,9 @@ export class ReservationFormComponent implements OnInit, OnDestroy {
       this.reservationForm.patchValue({
         contribuyenteDto: this.selectedContribuyente
       });
-      this.calculateValidationRequirement();
-      this.checkFreeReservationEligibility();
       this.checkOrganizationToggleEligibility();
+      this.checkFreeReservationEligibility();
+      this.calculateValidationRequirement();
     }
   }
 
@@ -844,7 +854,7 @@ export class ReservationFormComponent implements OnInit, OnDestroy {
 
   private canClientUseRecurrentBooking(form: FormGroup): boolean {
     const formValue = form.getRawValue();
-    const isOrganization = !!formValue?.esParaOrganizacion || this.requiresOrganizationForTariff;
+    const isOrganization = !!formValue?.esParaOrganizacion;
     const direct = isOrganization ? 'CREAR-PARA-ORGANIZACIONES' : 'CREAR';
     const request = isOrganization ? 'CREAR-SOLICITUD-PARA-ORGANIZACIONES' : 'CREAR-SOLICITUD';
     const isRequest = !!this.dataField?.requiereAprobacion ||
@@ -869,9 +879,6 @@ export class ReservationFormComponent implements OnInit, OnDestroy {
     }
     if (esParaOrganizacion && !organizacionDto) {
       errors['organizacionRequired'] = 'Debe seleccionar una organización';
-    }
-    if (this.requiresOrganizationForTariff && !organizacionDto) {
-      errors['organizacionRequired'] = 'Esta tarifa requiere seleccionar una organización';
     }
     if (esParaOrganizacion && !this.isInternalUser && !this.canClientUseOrganizationReservation()) {
       errors['organizacionNotAllowed'] = 'Las reservas para organizaciones no están habilitadas';
@@ -1021,10 +1028,6 @@ export class ReservationFormComponent implements OnInit, OnDestroy {
       case 'por_sesion':
         total = montoBase * this.getRecurrentSessionCount();
         detalles.push(`${this.getRecurrentSessionCount()} sesión(es) × Bs. ${montoBase.toFixed(2)}`);
-        break;      
-      case 'por_club':
-        total = montoBase;
-        detalles.push(`Tarifa club/organización: Bs. ${montoBase.toFixed(2)}`);
         break;
     }
     if (this.selectedTariff.conceptosDtos && this.selectedTariff.conceptosDtos.length > 0) {
@@ -1281,12 +1284,6 @@ private getDurationForConcepto(concepto: any, formValue: any): number {
         return montoBase * meses;
       case 'por_sesion':
         return montoBase * this.getRecurrentSessionCount();
-      case 'por_club':
-        const mesesClub = this.safeCalculateMonthsDuration(
-          this.recurrentSchedule?.fechaInicio,
-          this.recurrentSchedule?.fechaFin
-        );
-        return montoBase * mesesClub;
       default:
         return montoBase;
     }
@@ -1307,8 +1304,6 @@ private getDurationForConcepto(concepto: any, formValue: any): number {
         case 'por_sesion':
           return `${this.getRecurrentSessionCount()} hora(s)`;
         case 'mensualidad':
-          return `${this.safeCalculateMonthsDuration(this.recurrentSchedule?.fechaInicio, this.recurrentSchedule?.fechaFin)} mes(es)`;
-        case 'por_club':
           return `${this.safeCalculateMonthsDuration(this.recurrentSchedule?.fechaInicio, this.recurrentSchedule?.fechaFin)} mes(es)`;
         case 'por_evento':
           return '1 evento';
@@ -1333,8 +1328,6 @@ private getDurationForConcepto(concepto: any, formValue: any): number {
         return `${this.getRecurrentSessionCount()} hora(s)`;
       case 'por_evento':
         return '1 evento';
-      case 'por_club':
-        return `${this.safeCalculateMonthsDuration(this.recurrentSchedule?.fechaInicio, this.recurrentSchedule?.fechaFin)} mes(es)`;
       default:
         return '1';
     }
@@ -1355,8 +1348,6 @@ private getDurationForConcepto(concepto: any, formValue: any): number {
         return `${formattedBase} por hora cobrable`;
       case 'mensualidad':
         return `${formattedBase} por mes`;
-      case 'por_club':
-        return `${formattedBase} por mes/club`;
       case 'por_evento':
         return `${formattedBase} por evento`;
       default:
@@ -1375,7 +1366,6 @@ private getDurationForConcepto(concepto: any, formValue: any): number {
       case 'por_sesion':
         return 'Horas cobrables';
       case 'mensualidad':
-      case 'por_club':
         return 'Meses';
       case 'por_evento':
         return 'Evento';
@@ -1727,6 +1717,7 @@ private prepareReservationData(): Reserva {
     estadoValidacion: estadoValidacion,
     estadoReserva: estadoReserva,
     montoTotal,
+    observaciones: String(formValue.observaciones || '').trim(),
     clasificadorRuatId: this.selectedTariff.clasificadorRuatDto?.uuid || '',
     contribuyenteDto: formValue.contribuyenteDto,
     campoDeportivoDto: this.dataField,
@@ -1748,8 +1739,7 @@ private prepareReservationData(): Reserva {
       cantidadPersonas: formValue.cantidadPersonas,
       precioBaseAplicado: this.getAppliedBasePrice(isFreeReservation),
       categoria: this.getTarifaCategories(),
-      superficie: this.dataField?.superficieDto?.descripcion || '',
-      observaciones: formValue.observaciones
+      superficie: this.dataField?.superficieDto?.descripcion || ''
     };
   } else if (this.bookingType === 'recurrente' && this.recurrentSchedule) {
     reserva.reservaRecurrenteDto = {
@@ -1764,7 +1754,6 @@ private prepareReservationData(): Reserva {
       activo: true,
       categoria: this.getTarifaCategories(),
       superficie: this.dataField?.superficieDto?.descripcion || '',
-      observaciones: formValue.observaciones,
       tableroDto: {
         horario: this.recurrentSchedule.tablero  // This should be the 31×5 per month matrix
       }
@@ -1879,8 +1868,6 @@ private prepareReservationData(): Reserva {
       case 'por_persona':
         return Number(formValue?.cantidadPersonas || 1);
       case 'mensualidad':
-      case 'por_club':
-        return this.safeCalculateMonthsDuration(this.recurrentSchedule?.fechaInicio, this.recurrentSchedule?.fechaFin);
       case 'por_sesion':
         return this.bookingType === 'recurrente' ? this.getRecurrentBillableHours() : 1;
       case 'por_evento':
@@ -1948,7 +1935,7 @@ private prepareReservationData(): Reserva {
         tipoArancel: this.selectedTariff.clasificadorRuatDto.tipoArancel || "DI",
         monto: this.calculatedPrice.toFixed(2)
       }],
-      observacion: reservaData.reservaPuntualDto?.observaciones || reservaData.reservaRecurrenteDto?.observaciones || 'Reserva de Cancha Deportiva GAMQ'
+      observacion: reservaData.observaciones
     };
     const ruatValidationErrors = this.validateRuatRegistrationData(ruatData);
     if (ruatValidationErrors.length > 0) {
@@ -2252,8 +2239,8 @@ getPaidReservationDescription(): string {
     });
     this.showContribuyenteSearch = false;
     this.filteredContribuyentes = [];
-    this.checkFreeReservationEligibility();
     this.checkOrganizationToggleEligibility();
+    this.checkFreeReservationEligibility();
     this.calculateValidationRequirement();
   }
 
@@ -2428,17 +2415,21 @@ getPaidReservationDescription(): string {
 
   private findFirstInvalidField(): string {
     const fields = [
-      { name: 'contribuyenteDto', message: this.getFieldError('contribuyenteDto') },
-      { name: 'fechaUso', message: this.getFieldError('fechaUso') },
-      { name: 'horaInicio', message: this.getFieldError('horaInicio') },
-      { name: 'horaFin', message: this.getFieldError('horaFin') },
-      { name: 'motivoCancelacionAutomatica', message: this.getFieldError('motivoCancelacionAutomatica') },
-      { name: 'observaciones', message: this.getFieldError('observaciones') },
-      { name: 'aceptaTerminos', message: this.getFieldError('aceptaTerminos') }
+      { name: 'numeroReserva', label: 'Número de reserva', message: this.getFieldError('numeroReserva') },
+      { name: 'contribuyenteDto', label: 'Solicitante', message: this.getFieldError('contribuyenteDto') },
+      { name: 'fechaUso', label: 'Fecha', message: this.getFieldError('fechaUso') },
+      { name: 'horaInicio', label: 'Hora de inicio', message: this.getFieldError('horaInicio') },
+      { name: 'horaFin', label: 'Hora de fin', message: this.getFieldError('horaFin') },
+      { name: 'cantidadPersonas', label: 'Personas', message: this.getFieldError('cantidadPersonas') },
+      { name: 'motivoCancelacionAutomatica', label: 'Motivo de anulación automática', message: this.getFieldError('motivoCancelacionAutomatica') },
+      { name: 'observaciones', label: 'Observaciones', message: this.getFieldError('observaciones') },
+      { name: 'aceptaTerminos', label: 'Términos y condiciones', message: this.getFieldError('aceptaTerminos') }
     ];
     
     const invalidField = fields.find(field => field.message);
-    return invalidField?.message || 'Por favor, complete todos los campos requeridos correctamente.';
+    return invalidField
+      ? `${invalidField.label}: ${invalidField.message}`
+      : this.getFormError() || 'Por favor, complete todos los campos requeridos correctamente.';
   }
 
   getFieldError(fieldName: string): string | null {
@@ -2453,6 +2444,7 @@ getPaidReservationDescription(): string {
     const errors = field.errors;
 
     if (errors['required']) return 'Este campo es obligatorio';
+    if (errors['requiredTrue']) return 'Debe aceptar los términos y condiciones';
     if (errors['min']) return `Valor mínimo: ${errors['min'].min}`;
     if (errors['max']) return `Valor máximo: ${errors['max'].max}`;
     if (errors['minlength']) return `Mínimo ${errors['minlength'].requiredLength} caracteres`;
@@ -2460,15 +2452,17 @@ getPaidReservationDescription(): string {
     if (errors['email']) return 'Formato de email inválido';
     if (errors['pastDate']) return 'La fecha no puede ser anterior a hoy';
     if (errors['pattern']) return 'Formato inválido';
+    if (errors['invalidFormat']) return errors['invalidFormat'];
+    if (errors['invalidPrefix']) return errors['invalidPrefix'];
+    if (errors['invalidDate']) return 'Ingrese una fecha válida';
 
     if (errors['timeRange']) return errors['timeRange'];
     if (errors['minimumDuration']) return errors['minimumDuration'];
     if (errors['anticipationRequired']) return errors['anticipationRequired'];
     if (errors['capacityExceeded']) return `Capacidad máxima excedida: ${errors['capacityExceeded'].max} personas`;
-    if (errors['contribuyenteRequired']) return errors['contribuyenteRequired'];
-    if (errors['organizacionRequired']) return errors['organizacionRequired'];
+    if (errors['contribuyenteRequired']) return `Solicitante: ${errors['contribuyenteRequired']}`;
+    if (errors['organizacionRequired']) return `Organización: ${errors['organizacionRequired']}`;
     if (errors['organizacionNotAllowed']) return errors['organizacionNotAllowed'];
-    if (errors['cantidadPersonasRequired']) return errors['cantidadPersonasRequired'];
     if (errors['recurrentNotAllowed']) return errors['recurrentNotAllowed'];
 
     return 'Campo inválido';
@@ -2490,8 +2484,14 @@ getPaidReservationDescription(): string {
     if (errors['minimumDuration']) return errors['minimumDuration'];
     if (errors['anticipationRequired']) return errors['anticipationRequired'];
     if (errors['capacityExceeded']) return `Capacidad máxima: ${errors['capacityExceeded'].max} personas`;
+    if (errors['contribuyenteRequired']) return `Solicitante: ${errors['contribuyenteRequired']}`;
+    if (errors['organizacionRequired']) return `Organización: ${errors['organizacionRequired']}`;
     if (errors['recurrentNotAllowed']) return errors['recurrentNotAllowed'];
     if (errors['organizacionNotAllowed']) return errors['organizacionNotAllowed'];
+    if (errors['selectedScheduleRequired']) return errors['selectedScheduleRequired'];
+    if (errors['recurrentScheduleRequired']) return errors['recurrentScheduleRequired'];
+    if (errors['cantidadPersonasRequired']) return errors['cantidadPersonasRequired'];
+    if (errors['invalidPersonCount']) return 'La cantidad de personas debe ser mayor a 0';
     return 'Existen errores en el formulario';
   }
 

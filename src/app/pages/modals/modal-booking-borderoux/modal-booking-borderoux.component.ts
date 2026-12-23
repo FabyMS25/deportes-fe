@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { TranslateModule } from '@ngx-translate/core';
 import { AfterViewInit, Component, EventEmitter, Input, OnInit, Output, TemplateRef, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgbActiveModal, NgbModal } from '@ng-bootstrap/ng-bootstrap';
@@ -13,7 +14,7 @@ import { TicketComponent } from '../../modules/reports/ticket/ticket.component';
 
 @Component({
   selector: 'app-modal-booking-borderoux', standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, TranslateModule],
   templateUrl: './modal-booking-borderoux.component.html',
   styleUrls: ['./modal-booking-borderoux.component.scss']
 })
@@ -77,6 +78,9 @@ export class BookingBorderouxModalComponent implements OnInit, AfterViewInit {
     });
   }
 
+  get lateUnit(): string { const tipo = this.row?.tarifaDto?.tipoCobro?.toLowerCase(); return tipo === 'por_persona' ? 'persona' : tipo === 'por_evento' ? 'evento' : 'hora'; }
+  get lateQuantity(): string { return this.lateUnit === 'persona' ? 'Personas' : this.lateUnit === 'evento' ? 'Eventos' : 'Horas'; }
+
   get closeAction() { return StatusUtils.reservationCloseAction(this.row, this.canActivate); }
 
   getStatusBadgeClass(estado?: string): string { return StatusUtils.getStatusBadgeClass(estado || ''); }
@@ -121,13 +125,13 @@ export class BookingBorderouxModalComponent implements OnInit, AfterViewInit {
       next: result => {
         this.isLoading = false;
         if (result?.reservaDto?.estadoReserva !== EstadoReserva.CANCELADA) {
-          void Swal.fire({ icon: 'error', text: result?.detalleLocal || this.ruatService.getResponseMessage(result?.respuestaRuat, 'RUAT no confirm? la anulaci?n.') });
+          void Swal.fire({ icon: 'error', text: result?.detalleLocal || this.ruatService.getResponseMessage(result?.respuestaRuat, 'RUAT no confirmó la anulación.') });
           return;
         }
         this.emitList.emit(); this.modalService.dismissAll();
-        void Swal.fire({ icon: 'success', text: 'Liquidaci?n Borderoux anulada.' });
+        void Swal.fire({ icon: 'success', text: 'Liquidación Borderoux anulada.' });
       },
-      error: error => { this.isLoading = false; void Swal.fire({ icon: 'error', text: error?.message || 'No se confirm? la anulaci?n. Verifique el resultado antes de reintentar.' }); }
+      error: error => { this.isLoading = false; void Swal.fire({ icon: 'error', text: error?.message || 'No se confirmó la anulación. Verifique el resultado antes de reintentar.' }); }
     });
   }
 

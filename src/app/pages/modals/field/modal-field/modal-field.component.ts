@@ -63,7 +63,7 @@ export class ModalFieldsComponent implements OnInit, OnDestroy {
     'mensualidad': ['mensualidad', 'por_sesion'],
     'evento': ['por_evento'],
     'persona': ['por_persona'],
-    'club': ['por_club']
+    'club': ['mensualidad', 'por_sesion']
   };
 
   surfacesList: any[] = [];
@@ -362,18 +362,12 @@ export class ModalFieldsComponent implements OnInit, OnDestroy {
 
   onClasificadorRuatChange(tarifaIndex: number) {
     const tarifaGroup = this.tarifas.at(tarifaIndex);
-    const clasificador = tarifaGroup.get('clasificadorRuatDto')?.value;    
-    if (clasificador && clasificador.nombre) {
-      const nombre = clasificador.nombre.toLowerCase();
-      if (nombre.includes('hora')) {
-        tarifaGroup.patchValue({ tipoCobro: 'por_hora' });
-      } else if (nombre.includes('mensualidad')) {
-        tarifaGroup.patchValue({ tipoCobro: 'mensualidad' });
-      } else if (nombre.includes('evento')) {
-        tarifaGroup.patchValue({ tipoCobro: 'por_evento' });
-      }
-      this.onTipoCobroChange(tarifaIndex);
+    const opciones = this.getFilteredTipoCobroOptions(tarifaIndex);
+    const actual = tarifaGroup.get('tipoCobro')?.value;
+    if (!opciones.some(opcion => opcion.value === actual)) {
+      tarifaGroup.patchValue({ tipoCobro: opciones.length === 1 ? opciones[0].value : '' });
     }
+    this.onTipoCobroChange(tarifaIndex);
   }
   private getTodayDate(): string {
     const today = new Date();

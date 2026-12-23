@@ -50,6 +50,7 @@ import { ReservationFormComponent } from './modals/booking/reservation-form/rese
 ;
 import { TicketComponent } from './modules/reports/ticket/ticket.component';
 import { PagesRoutingModule } from './pages-routing.module';
+import { BookingServicesComponent } from './modules/booking-services/booking-services.component';
 
 @NgModule({
   declarations: [
@@ -72,6 +73,7 @@ import { PagesRoutingModule } from './pages-routing.module';
     BookingRecurrentComponent,
     BookingPeriodoComponent,
     BookingBorderouxComponent,
+    BookingServicesComponent,
     BookingDetailsComponent,
   ],
   imports: [

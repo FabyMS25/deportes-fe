@@ -1,3 +1,4 @@
+import { GlobalComponent } from 'src/app/global-component';
 import { UserRoleName, UserRoles } from 'src/app/core/constants/UserData';
 import { Component, Input, Output, EventEmitter, OnInit } from '@angular/core';
 import { ComplejoDeportivo } from 'src/app/core/models/complejoDeportivo.model';
@@ -5,6 +6,7 @@ import { CampoDeportivo } from 'src/app/core/models/campoDeportivo.model';
 import { Tarifa } from 'src/app/core/models/tarifa.model';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { TranslateModule } from '@ngx-translate/core';
 import { trigger, transition, animate } from '@angular/animations';
 import { BookingType } from 'src/app/core/constants/Features';
 import { obtenerLabelTipoCobro } from 'src/app/core/constants/TipoCobro';
@@ -22,7 +24,7 @@ interface TarifaPermission {
 @Component({
   selector: 'app-campo-selection',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, TranslateModule],
   templateUrl: './campo-selection.component.html',
   styleUrls: ['./campo-selection.component.scss'],
   animations: [
@@ -92,14 +94,11 @@ export class CampoSelectionComponent implements OnInit {
         fechaFin.setHours(23, 59, 59, 999);
         if (fechaFin < today) return false;
       }
-      const tipoCobro = tarifa.tipoCobro.toLowerCase();
-      const isPuntual = tipoCobro === 'por_hora' || 
-                       tipoCobro === 'por_persona' || 
-                       tipoCobro === 'por_evento';
+      const nombre = String(tarifa.clasificadorRuatDto?.nombre || '').trim().toUpperCase();
       if (this.bookingType === 'puntual') {
-        return isPuntual;
+        return GlobalComponent.CLASIFICADORES_RUAT.PUNTUALES.includes(nombre);
       } else if (this.bookingType === 'recurrente') {
-        return ['por_sesion', 'mensualidad', 'por_club'].includes(tipoCobro);
+        return GlobalComponent.CLASIFICADORES_RUAT.RECURRENTES.includes(nombre);
       }
       return false;
     });

@@ -11,7 +11,7 @@
                         <a routerLink="/inicio/taxpayer">
                             <button type="button" class="btn btn-soft-secondary">
                                 <i class="ri-add-circle-line align-middle me-1"></i> 
-                                Reservas
+                                {{ 'Reservas' | translate }}
                             </button>
                         </a>
                     </div>
@@ -53,7 +53,7 @@
                             <h5 class="mb-1 text-warning">
                                 <span [countUp]="gestionPendingReservations" class="counter-value" [options]="option"></span>
                             </h5>
-                            <p class="text-muted mb-0 fs-11">Pendientes</p>
+                            <p class="text-muted mb-0 fs-11">{{ 'Pendientes' | translate }}</p>
                         </div>
                     </div>
                     <div class="col-6 col-md-4 col-xl-2">
@@ -67,7 +67,8 @@
                     <div class="col-6 col-md-4 col-xl-2">
                         <div class="p-3 border border-dashed border-start-0">
                             <h5 class="mb-1">
-                                Bs. <span [countUp]="gestionTotalIncome" class="counter-value" [options]="option"></span>
+                                Bs.
+                                <span [countUp]="gestionTotalIncome" class="counter-value" [options]="option"></span>
                             </h5>
                             <p class="text-muted mb-0 fs-11">Ingresos</p>
                         </div>
@@ -85,7 +86,7 @@
             <div class="card-body">
                 <div class="row g-3">
                     <div class="col-xl-8">
-                        <apx-chart *ngIf="reservationsList.length>0 && gestionActualChart"
+                        <apx-chart *ngIf="reservationsList.length > 0 && gestionActualChart"
                             dir="ltr"
                             class="apex-charts"
                             [series]="gestionActualChart.series"
@@ -104,7 +105,7 @@
                         </apx-chart>
                     </div>
                     <div class="col-xl-4">
-                        <apx-chart *ngIf="reservationsList.length>0 && gestionEstadosChart"
+                        <apx-chart *ngIf="reservationsList.length > 0 && gestionEstadosChart"
                             dir="ltr"
                             class="apex-charts"
                             [series]="gestionEstadosChart.series"
@@ -130,7 +131,7 @@
             <div class="card-header border-0 align-items-center d-flex">
                 <h4 class="card-title mb-0 flex-grow-1">Análisis de Reservas</h4>
                 <div class="d-flex gap-1">
-                  <button type="button" class="btn btn-sm" [ngClass]="selectedRevenueRange === 'all' ? 'btn-soft-primary' : 'btn-soft-secondary'" (click)="setRevenueValue('all')">Todo</button>
+                  <button type="button" class="btn btn-sm" [ngClass]="selectedRevenueRange === 'all' ? 'btn-soft-primary' : 'btn-soft-secondary'" (click)="setRevenueValue('all')">{{ 'Todo' | translate }}</button>
                   <button type="button" class="btn btn-sm" [ngClass]="selectedRevenueRange === '1M' ? 'btn-soft-primary' : 'btn-soft-secondary'" (click)="setRevenueValue('1M')">1M</button>
                   <button type="button" class="btn btn-sm" [ngClass]="selectedRevenueRange === '6M' ? 'btn-soft-primary' : 'btn-soft-secondary'" (click)="setRevenueValue('6M')">6M</button>
                   <button type="button" class="btn btn-sm" [ngClass]="selectedRevenueRange === '1A' ? 'btn-soft-primary' : 'btn-soft-secondary'" (click)="setRevenueValue('1A')">1A</button>
@@ -151,7 +152,7 @@
                             <h5 class="mb-1 text-warning">
                                 <span [countUp]="totalPending" class="counter-value" [options]="option"></span>
                             </h5>
-                            <p class="text-muted mb-0 fs-11">Pendientes</p>
+                            <p class="text-muted mb-0 fs-11">{{ 'Pendientes' | translate }}</p>
                         </div>
                     </div>
                     <div class="col-6 col-sm-4 col-lg-2">
@@ -159,7 +160,7 @@
                             <h5 class="mb-1 text-danger">
                                 <span [countUp]="totalCancellations" class="counter-value" [options]="option"></span>
                             </h5>
-                            <p class="text-muted mb-0 fs-11">Canceladas</p>
+                            <p class="text-muted mb-0 fs-11">{{ 'Canceladas' | translate }}</p>
                         </div>
                     </div>
                     <div class="col-6 col-sm-4 col-lg-2">

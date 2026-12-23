@@ -25,7 +25,6 @@ export interface ReservaBorderoux {
   fechaActividad: string;
   porcentajeAplicado?: number;
   subtotal?: number;
-  observaciones?: string | null;
   complejoDto?: Pick<ComplejoDeportivo, 'uuid'> & Partial<Pick<ComplejoDeportivo, 'nombre'>>;
   campoDeportivoDto?: Pick<CampoDeportivo, 'uuid' | 'nombre'> & {
     complejoDto?: Pick<ComplejoDeportivo, 'uuid' | 'nombre'>;

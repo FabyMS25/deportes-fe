@@ -36,7 +36,7 @@
                *ngIf="errorMessage && (errorMessage.startsWith('✅') || errorMessage.startsWith('📦'))">
             {{ errorMessage }}
             <button *ngIf="errorMessage.startsWith('📦')" type="button"
-                    class="btn btn-sm btn-outline-secondary ms-2" (click)="cancelMove()">Cancelar</button>
+                    class="btn btn-sm btn-outline-secondary ms-2" (click)="cancelMove()">{{ 'Cancelar' | translate }}</button>
           </div>
 
           <!-- ─── STEP 1: Date range ─────────────────────────────────────────── -->
@@ -54,7 +54,7 @@
               </div>
               <div class="col-12">
                 <label class="form-label small mb-1">
-                  <i class="ri-group-line me-1"></i>Personas
+                  <i class="ri-group-line me-1"></i>{{ 'Personas' | translate }}
                   <span class="text-danger" *ngIf="requiresCantidadPersonas">*</span>
                   <small class="text-muted fw-normal" *ngIf="!requiresCantidadPersonas">(opcional)</small>
                 </label>
@@ -132,7 +132,7 @@
                     <button *ngIf="globalSlots.length > 1" type="button"
                             class="btn btn-sm btn-outline-danger p-1"
                             (click)="removeGlobalSlot(i)"
-                            title="Anular">
+                            [title]="'Anular' | translate">
                       <i class="ri-delete-bin-line"></i>
                     </button>
                   </div>
@@ -360,7 +360,7 @@
     <div class="col-lg-4">
       <div class="card">
         <div class="card-header bg-success-subtle">
-          <h6 class="mb-0 text-success"><i class="ri-calendar-check-line me-1"></i>Resumen de Reserva</h6>
+          <h6 class="mb-0 text-success"><i class="ri-calendar-check-line me-1"></i>{{ 'Resumen de Reserva' | translate }}</h6>
         </div>
         <div class="card-body">
 
@@ -408,11 +408,11 @@
               <button type="button" class="btn btn-sm btn-outline-secondary"
                       (click)="showTariffBreakdown = !showTariffBreakdown"
                       [disabled]="calculatedTariff === 0">
-                {{ showTariffBreakdown ? 'Ocultar' : 'Ver' }} detalles
+                {{ showTariffBreakdown ? 'Ocultar' : ('Ver' | translate) }} detalles
               </button>
             </div>
             <div class="d-flex justify-content-between">
-              <small class="text-muted">Tarifa Base</small>
+              <small class="text-muted">{{ 'Tarifa Base' | translate }}</small>
               <small class="text-muted">{{ dataTariff.precioBase | currency:'BOB':'symbol-narrow':'1.2-2' }}/{{ dataTariff.tipoCobro }}</small>
             </div>
             <div class="d-flex justify-content-between align-items-center">
@@ -452,7 +452,7 @@
               <div class="p-2 bg-light rounded">
                 <div class="h4 mb-0 text-info">{{ calculateTotalMonths() }}</div>
                 <small class="text-muted">
-                  {{ dataTariff.tipoCobro === 'mensualidad' || dataTariff.tipoCobro === 'por_club' ? 'Meses cobro' : 'Meses' }}
+                  {{ dataTariff.tipoCobro === 'mensualidad' ? 'Meses cobro' : 'Meses' }}
                 </small>
               </div>
             </div>
@@ -498,7 +498,7 @@
                   <span class="text-muted">({{ calculateDuration(slot.horaInicio, slot.horaFin) | number:'1.1-1' }}h)</span>
                 </div>
                 <div class="mt-1 d-flex gap-1">
-                  <span *ngIf="s.isOverridden"        class="badge bg-warning text-dark"><i class="ri-edit-fill"></i> Fecha</span>
+                  <span *ngIf="s.isOverridden"        class="badge bg-warning text-dark"><i class="ri-edit-fill"></i> {{ 'Fecha' | translate }}</span>
                   <span *ngIf="s.isWeekdayOverridden" class="badge bg-info text-dark"><i class="ri-repeat-fill"></i> Semana</span>
                 </div>
               </div>

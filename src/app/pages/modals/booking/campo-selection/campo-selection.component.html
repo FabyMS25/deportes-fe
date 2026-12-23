@@ -8,9 +8,9 @@
                  [(ngModel)]="searchText">
         </div>
         <div class="col-6 col-sm-3 col-lg-2">
-          <label class="form-label small fw-medium mb-0">Iluminación</label>
+          <label class="form-label small fw-medium mb-0">{{ 'Iluminación' | translate }}</label>
           <select class="form-select" [(ngModel)]="filterByIluminacion">
-            <option [ngValue]="undefined">Todas</option>
+            <option [ngValue]="undefined">{{ 'Todas' | translate }}</option>
             <option [ngValue]="true">Con iluminación</option>
             <option [ngValue]="false">Sin iluminación</option>
           </select>
@@ -18,16 +18,16 @@
         <div class="col-6 col-sm-3 col-lg-2">
           <label class="form-label small fw-medium mb-0">Superficie</label>
           <select class="form-select" [(ngModel)]="filterBySuperficie">
-            <option value="">Todas</option>
+            <option value="">{{ 'Todas' | translate }}</option>
             <option *ngFor="let superficie of superficiesDisponibles" [value]="superficie">
               {{ superficie }}
             </option>
           </select>
         </div>
         <div class="col-6 col-sm-3 col-lg-2">
-          <label class="form-label small fw-medium mb-0">Categoría</label>
+          <label class="form-label small fw-medium mb-0">{{ 'Categoría' | translate }}</label>
           <select class="form-select" [(ngModel)]="filterByCategoria">
-            <option value="">Todas</option>
+            <option value="">{{ 'Todas' | translate }}</option>
             <option *ngFor="let categoria of categoriasDisponibles" [value]="categoria">
               {{ categoria }}
             </option>
@@ -35,7 +35,7 @@
         </div>
         <div class="col-6 col-sm-3 col-lg-1 d-flex align-items-end">
           <button class="btn btn-outline-secondary w-100" 
-              title="Limpiar" (click)="clearFilters()">
+              [title]="'Limpiar' | translate" (click)="clearFilters()">
               <i class="ri-refresh-line align-bottom"></i>
           </button>
         </div>
@@ -50,12 +50,12 @@
       <button type="button" class="btn btn-outline-primary" 
               [class.active]="viewMode === 'grid'"
               (click)="viewMode = 'grid'">
-        <i class="ri-grid-fill"></i> Grid
+        <i class="ri-grid-fill"></i> {{ 'Grid' | translate }}
       </button>
       <button type="button" class="btn btn-outline-primary" 
               [class.active]="viewMode === 'list'"
               (click)="viewMode = 'list'">
-        <i class="ri-list-check"></i> Lista
+        <i class="ri-list-check"></i> {{ 'Lista' | translate }}
       </button>
     </div>
   </div>
@@ -64,7 +64,7 @@
     <h6 class="mb-2">No hay campos disponibles para este tipo de reserva</h6>
     <p class="text-muted small mb-3">
       No se encontraron campos activos con tarifas vigentes compatibles con
-      {{ bookingType === 'puntual' ? 'reservas puntuales (por hora, por persona o por evento)' : 'reservas recurrentes (por sesión, mensualidad o por club)' }}.
+      {{ bookingType === 'puntual' ? 'reservas puntuales' : 'reservas recurrentes' }}.
     </p>
     <button class="btn btn-sm btn-primary" (click)="back()">
       <i class="ri-arrow-left-line me-1"></i>
@@ -91,7 +91,7 @@
                 <span class="badge" [ngClass]="item.campo.accesoLibre 
                     ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'">
                   <i class="ri-login-box-line me-1"></i>
-                  Acceso Gratuito: {{ item.campo.accesoLibre ? 'Sí' : 'No' }}
+                  Acceso Gratuito: {{ item.campo.accesoLibre ? ('Sí' | translate) : ('No' | translate) }}
                 </span>
               </div>
             </div>
@@ -117,11 +117,11 @@
                  [class.text-success]="item.campo.tieneIluminacion"
                  [class.text-muted]="!item.campo.tieneIluminacion"></i>
               <div>
-                <small class="text-muted d-block mb-0">Iluminación</small>
+                <small class="text-muted d-block mb-0">{{ 'Iluminación' | translate }}</small>
                 <strong class="small" 
                         [class.text-success]="item.campo.tieneIluminacion"
                         [class.text-muted]="!item.campo.tieneIluminacion">
-                  {{ item.campo.tieneIluminacion ? 'Sí' : 'No' }}
+                  {{ item.campo.tieneIluminacion ? ('Sí' | translate) : ('No' | translate) }}
                 </strong>
               </div>
             </div>
@@ -199,7 +199,7 @@
                     <h6><i class="ri-price-tag-3-line text-primary  info-icon"></i></h6>
                     <div>
                       <h6 class="text-primary mb-0">
-                          {{ tarifa.descripcion || 'Tarifa estándar' }}
+                          {{ tarifa.descripcion || ('Tarifa estándar' | translate) }}
                       </h6>
                       <div class="m-0 rounded" 
                           [ngClass]="{
@@ -316,7 +316,7 @@
               <span class="badge" [ngClass]="item.campo.accesoLibre 
                   ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'">
                 <i class="ri-login-box-line me-1"></i>
-                Acceso Libre: {{ item.campo.accesoLibre ? 'Sí' : 'No' }}
+                Acceso Libre: {{ item.campo.accesoLibre ? ('Sí' | translate) : ('No' | translate) }}
               </span>
             </div>
             <div class="form-check">
@@ -426,7 +426,7 @@
                     <h6><i class="ri-price-tag-3-line text-primary  info-icon"></i></h6>
                     <div>
                       <h6 class="text-primary mb-0">
-                          {{ tarifa.descripcion || 'Tarifa estándar' }}
+                          {{ tarifa.descripcion || ('Tarifa estándar' | translate) }}
                       </h6>
                       <div class="m-0 rounded" 
                           [ngClass]="{

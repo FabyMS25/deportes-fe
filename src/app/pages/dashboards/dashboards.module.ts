@@ -14,6 +14,7 @@ import { allIcons } from 'angular-feather/icons';
 import { CountUpModule } from 'ngx-countup';
 import { LeafletModule } from '@asymmetrik/ngx-leaflet';
 import { NgApexchartsModule } from 'ng-apexcharts';
+import { TranslateModule } from '@ngx-translate/core';
 
 import { SharedModule } from '../../shared/shared.module';
 import { WidgetModule } from '../../shared/widget/widget.module';
@@ -37,6 +38,7 @@ import { DashboardsRoutingModule } from './dashboards-routing.module';
   ],
   imports: [
     CommonModule,
+    TranslateModule,
     FormsModule,
     ReactiveFormsModule,
     NgbTooltipModule,

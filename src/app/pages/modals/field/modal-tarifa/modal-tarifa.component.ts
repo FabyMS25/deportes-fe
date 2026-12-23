@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { AbstractControl, FormBuilder,FormArray, FormGroup, UntypedFormBuilder,FormsModule, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { NgbDatepickerModule, NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule } from '@ngx-translate/core';
+import { NgSelectModule } from '@ng-select/ng-select';
 import Swal from 'sweetalert2';
 import { catchError, forkJoin, Observable, of, tap, map } from 'rxjs';
 
@@ -23,7 +24,8 @@ import { Tarifa } from 'src/app/core/models/tarifa.model';
     FormsModule,
     ReactiveFormsModule,
     NgbDatepickerModule,
-    TranslateModule    
+    TranslateModule,
+    NgSelectModule
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './modal-tarifa.component.html',
@@ -46,7 +48,7 @@ export class ModalTarifaComponent implements OnInit {
     'mensualidad': ['mensualidad', 'por_sesion'],
     'evento': ['por_evento'],
     'persona': ['por_persona'],
-    'club': ['por_club']
+    'club': ['mensualidad', 'por_sesion']
   };
 
   diasPersonalizados: { [tarifaIndex: number]: { [diaId: number]: boolean } } = {};
@@ -166,18 +168,12 @@ export class ModalTarifaComponent implements OnInit {
 
   onClasificadorRuatChange(tarifaIndex: number) {
     const tarifaGroup = this.tarifas.at(tarifaIndex);
-    const clasificador = tarifaGroup.get('clasificadorRuatDto')?.value;    
-    if (clasificador && clasificador.nombre) {
-      const nombre = clasificador.nombre.toLowerCase();
-      if (nombre.includes('hora')) {
-        tarifaGroup.patchValue({ tipoCobro: 'por_hora' });
-      } else if (nombre.includes('mensualidad')) {
-        tarifaGroup.patchValue({ tipoCobro: 'mensualidad' });
-      } else if (nombre.includes('evento')) {
-        tarifaGroup.patchValue({ tipoCobro: 'por_evento' });
-      }
-      this.onTipoCobroChange(tarifaIndex);
+    const opciones = this.getFilteredTipoCobroOptions(tarifaIndex);
+    const actual = tarifaGroup.get('tipoCobro')?.value;
+    if (!opciones.some(opcion => opcion.value === actual)) {
+      tarifaGroup.patchValue({ tipoCobro: opciones.length === 1 ? opciones[0].value : '' });
     }
+    this.onTipoCobroChange(tarifaIndex);
   }
 
   onTipoCobroChange(tarifaIndex: number) {

@@ -23,43 +23,43 @@
           <span class="avatar-title rounded-circle bg-info-subtle text-info fs-4"><i class="ri-bubble-chart-line"></i></span>
         </div> -->
         <div class="ms-2">
-          <h5 class="modal-title mb-0">Consulta RUAT</h5>
+          <h5 class="modal-title mb-0">{{ 'Consulta RUAT' | translate }}</h5>
           <small class="text-muted">{{ consultationResults.length }} resultado(s) procesado(s)</small>
         </div>
       </div>
-      <button type="button" [disabled]="isConsultingRuat" class="btn-close" aria-label="Cerrar" (click)="onCloseModal()"></button>
+      <button type="button" [disabled]="isConsultingRuat" class="btn-close" [attr.aria-label]="'Cerrar' | translate" (click)="onCloseModal()"></button>
     </div>
   </div>
 
   <div class="modal-body px-3 py-2">
     <div *ngIf="isConsultingRuat" class="text-center py-4">
       <div class="spinner-border text-info" role="status"></div>
-      <div class="text-muted small mt-2">Consultando pago en RUAT...</div>
+      <div class="text-muted small mt-2">{{ 'Consultando pago en RUAT...' | translate }}</div>
     </div>
-    <section class="ruat-consultation-result" *ngFor="let consultationResult of consultationResults" aria-label="Resultado de consulta RUAT">
+    <section class="ruat-consultation-result" *ngFor="let consultationResult of consultationResults" [attr.aria-label]="'Resultado de consulta RUAT' | translate">
       <div class="card border shadow-none mb-2">
         <div class="card-header bg-light py-2 px-3">
-          <h6 class="mb-0 text-primary"><i class="ri-information-line me-1"></i>Información de Reserva · {{ consultationResult.reservaDto?.numeroReserva || 'Sin número registrado' }}</h6>
+          <h6 class="mb-0 text-primary"><i class="ri-information-line me-1"></i>Información de Reserva · {{ consultationResult.reservaDto?.numeroReserva || ('Sin número registrado' | translate) }}</h6>
         </div>
         <div class="card-body py-2 px-3">
           <div class="row g-2">
-            <div class="col-12 col-sm-6"><small class="text-muted d-block">Contribuyente responsable</small><strong class="small">{{ consultationResult.reservaDto?.contribuyenteDto?.nombreCompleto || consultationResult.reservaDto?.contribuyenteDto?.nombre || 'No registrado' }}</strong></div>
-            <div class="col-12 col-sm-6"><small class="text-muted d-block">Documento</small><strong class="small">{{ consultationResult.reservaDto?.contribuyenteDto?.tipoDocumento || '' }} {{ consultationResult.reservaDto?.contribuyenteDto?.numeroDocumento || 'N/A' }}</strong></div>
-            <div class="col-6"><small class="text-muted d-block">Complejo</small><strong class="small">{{ consultationResult.reservaDto?.campoDeportivoDto?.complejoDto?.nombre || 'N/A' }}</strong></div>
+            <div class="col-12 col-sm-6"><small class="text-muted d-block">{{ 'Contribuyente responsable' | translate }}</small><strong class="small">{{ consultationResult.reservaDto?.contribuyenteDto?.nombreCompleto || consultationResult.reservaDto?.contribuyenteDto?.nombre || 'No registrado' }}</strong></div>
+            <div class="col-12 col-sm-6"><small class="text-muted d-block">{{ 'Documento' | translate }}</small><strong class="small">{{ consultationResult.reservaDto?.contribuyenteDto?.tipoDocumento || '' }} {{ consultationResult.reservaDto?.contribuyenteDto?.numeroDocumento || 'N/A' }}</strong></div>
+            <div class="col-6"><small class="text-muted d-block">{{ 'Complejo' | translate }}</small><strong class="small">{{ consultationResult.reservaDto?.campoDeportivoDto?.complejoDto?.nombre || 'N/A' }}</strong></div>
             <div class="col-6"><small class="text-muted d-block">Campo Deportivo</small><strong class="small">{{ consultationResult.reservaDto?.campoDeportivoDto?.nombre || 'N/A' }}</strong></div>
             <div class="col-6"><small class="text-muted d-block">Número de Tasa</small><strong class="small">{{ consultationResult.reservaDto?.numeroTasa || 'N/A' }}</strong></div>
             <div class="col-6"><small class="text-muted d-block">Estado Reserva</small><span class="badge" [ngClass]="getStatusBadgeClass(consultationResult.reservaDto?.estadoReserva)">{{ consultationResult.reservaDto?.estadoReserva || 'N/A' }}</span></div>
-            <div class="col-6"><small class="text-muted d-block">Fecha Inicio</small><strong class="small">{{ consultationResult.reservaDto?.reservaRecurrenteDto?.fechaInicio | date:'dd/MM/yyyy' }}</strong></div>
-            <div class="col-6"><small class="text-muted d-block">Fecha Fin</small><strong class="small">{{ consultationResult.reservaDto?.reservaRecurrenteDto?.fechaFin | date:'dd/MM/yyyy' }}</strong></div>
+            <div class="col-6"><small class="text-muted d-block">{{ 'Fecha Inicio' | translate }}</small><strong class="small">{{ consultationResult.reservaDto?.reservaRecurrenteDto?.fechaInicio | date:'dd/MM/yyyy' }}</strong></div>
+            <div class="col-6"><small class="text-muted d-block">{{ 'Fecha Fin' | translate }}</small><strong class="small">{{ consultationResult.reservaDto?.reservaRecurrenteDto?.fechaFin | date:'dd/MM/yyyy' }}</strong></div>
             <div class="col-6"><small class="text-muted d-block">Tipo de Cobro</small><strong class="small">{{ consultationResult.reservaDto?.tarifaDto?.tipoCobro || 'N/A' }}</strong></div>
-            <div class="col-6"><small class="text-muted d-block">Activo</small><span class="badge" [ngClass]="consultationResult.reservaDto?.reservaRecurrenteDto?.activo ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'">{{ consultationResult.reservaDto?.reservaRecurrenteDto?.activo ? 'SÍ' : 'NO' }}</span></div>
+            <div class="col-6"><small class="text-muted d-block">{{ 'Activo' | translate }}</small><span class="badge" [ngClass]="consultationResult.reservaDto?.reservaRecurrenteDto?.activo ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'">{{ consultationResult.reservaDto?.reservaRecurrenteDto?.activo ? 'SÍ' : 'NO' }}</span></div>
           </div>
         </div>
       </div>
 
       <div *ngIf="consultationResult.pagoData" class="card border border-success shadow-none mb-2">
         <div class="card-header bg-success-subtle py-2 px-3">
-          <h6 class="mb-0 text-success"><i class="ri-money-dollar-circle-line me-1"></i>Información de Pago</h6>
+          <h6 class="mb-0 text-success"><i class="ri-money-dollar-circle-line me-1"></i>{{ 'Información de Pago' | translate }}</h6>
         </div>
         <div class="card-body py-2 px-3">
           <div class="row g-2">
@@ -67,7 +67,7 @@
             <div class="col-6"><small class="text-muted d-block">Monto Pagado</small><strong class="small">{{ consultationResult.pagoData?.montoPago }} Bs.</strong></div>
             <div class="col-6"><small class="text-muted d-block">Forma de Pago</small><strong class="small">{{ consultationResult.pagoData?.formaPago || 'N/A' }}</strong></div>
             <div class="col-6"><small class="text-muted d-block">Entidad Financiera</small><strong class="small">{{ consultationResult.pagoData?.entidadFinanciera || 'N/A' }}</strong></div>
-            <div class="col-6"><small class="text-muted d-block">Folio</small><strong class="small">{{ consultationResult.pagoData?.folio || 'N/A' }}</strong></div>
+            <div class="col-6"><small class="text-muted d-block">{{ 'Folio' | translate }}</small><strong class="small">{{ consultationResult.pagoData?.folio || 'N/A' }}</strong></div>
             <div class="col-6"><small class="text-muted d-block">Estado Pago</small><span class="badge bg-success-subtle text-success">{{ consultationResult.pagoData?.estadoPago || 'PAGADO' }}</span></div>
           </div>
         </div>
@@ -77,14 +77,14 @@
     </section>
   </div>
   <div class="modal-footer border-top py-2">
-    <button type="button" class="btn btn-primary btn-sm" (click)="onCloseModal()"><i class="ri-close-line me-1"></i>Cerrar</button>
+    <button type="button" class="btn btn-primary btn-sm" (click)="onCloseModal()"><i class="ri-close-line me-1"></i>{{ 'Cerrar' | translate }}</button>
   </div>
 </div>
 
 <div class="modal-content" *ngIf="accion === 'completeModal'">
   <div class="modal-header">
     <h5 class="modal-title">Completar reserva base de escuela</h5>
-    <button type="button" class="btn-close" aria-label="Cerrar" [disabled]="showLoading" (click)="onCloseModal()"></button>
+    <button type="button" class="btn-close" [attr.aria-label]="'Cerrar' | translate" [disabled]="showLoading" (click)="onCloseModal()"></button>
   </div>
   <div class="modal-body">
     <p class="mb-2"><strong>{{ row.reservaDto?.numeroReserva || 'Reserva sin número' }}</strong> · {{ row.reservaDto?.organizacionDto?.nombre }}</p>
@@ -99,16 +99,16 @@
     </p>
   </div>
   <div class="modal-footer">
-    <button type="button" class="btn btn-light" [disabled]="showLoading" (click)="onCloseModal()">Cancelar</button>
+    <button type="button" class="btn btn-light" [disabled]="showLoading" (click)="onCloseModal()">{{ 'Cancelar' | translate }}</button>
     <button type="button" class="btn btn-success" [disabled]="showLoading || !canCompleteSchoolReservation()"
-      (click)="completeSchoolReservation()">{{ showLoading ? 'Guardando...' : 'Confirmar y completar' }}</button>
+      (click)="completeSchoolReservation()">{{ showLoading ? ('Guardando...' | translate) : 'Confirmar y completar' }}</button>
   </div>
 </div>
 
 <div class="modal-content modal-booking-recurrent" *ngIf="accion === 'show'">
   <div id="elmLoader" *ngIf="showLoading" class="text-center py-2">
     <div class="spinner-border text-primary avatar-sm" role="status">
-      <span class="visually-hidden">Cargando...</span>
+      <span class="visually-hidden">{{ 'Cargando...' | translate }}</span>
     </div>
   </div>
 
@@ -146,7 +146,7 @@
 
       <div class="d-flex align-items-center gap-2 justify-content-end gamq-reservation-actions">
         <div class="text-end" *ngIf="row.reservaDto?.numeroTasa">
-          <small class="text-muted d-block text-uppercase">Tasa</small>
+          <small class="text-muted d-block text-uppercase">{{ 'Tasa' | translate }}</small>
           <div class="fw-semibold">{{ row.reservaDto?.numeroTasa || 'N/A' }}</div>
         </div>
 
@@ -176,7 +176,7 @@
             *ngIf="canActivate.includes('VALIDAR') && row.reservaDto?.estadoValidacion === EstadoValidacion.PENDIENTE"
             class="btn btn-soft-success btn-sm"
             (click)="openValidationModal(validationModal)">
-            <i class="ri-checkbox-circle-line me-1"></i>Validar
+            <i class="ri-checkbox-circle-line me-1"></i>{{ 'Validar' | translate }}
           </button>
 
           <button
@@ -190,7 +190,7 @@
           type="button"
           class="btn-close"
           data-bs-dismiss="modal"
-          aria-label="Cerrar"
+          [attr.aria-label]="'Cerrar' | translate"
           (click)="onCloseModal()">
         </button>
       </div>
@@ -218,7 +218,7 @@
         </li>
         <li class="nav-item">
           <a class="nav-link" [class.active]="activeTab === 2" (click)="setActiveTab(2)" style="cursor: pointer;">
-            <i class="ri-calendar-2-line me-1"></i>Calendario
+            <i class="ri-calendar-2-line me-1"></i>{{ 'Calendario' | translate }}
             <span *ngIf="getTotalWeeklySessions() > 0" class="badge bg-success ms-1">
               {{ getTotalWeeklySessions() }}
             </span>
@@ -248,7 +248,7 @@
           <div class="col-md-6 col-xl-3">
             <div class="card border-0 bg-light h-100 mb-0">
               <div class="card-body py-2 px-3">
-                <small class="text-muted d-block">Tasa</small>
+                <small class="text-muted d-block">{{ 'Tasa' | translate }}</small>
                 <div class="fw-semibold">{{ row.reservaDto?.numeroTasa || 'N/A' }}</div>
               </div>
             </div>
@@ -257,7 +257,7 @@
           <div class="col-md-6 col-xl-3">
             <div class="card border-0 bg-light h-100 mb-0">
               <div class="card-body py-2 px-3">
-                <small class="text-muted d-block">Total</small>
+                <small class="text-muted d-block">{{ 'Total' | translate }}</small>
                 <div class="fw-semibold">Bs. {{ row.reservaDto?.montoTotal || '0.00' }}</div>
               </div>
             </div>
@@ -282,8 +282,8 @@
           <div class="col-md-6 col-xl-3" *ngIf="row.reservaDto?.estadoReserva === EstadoReserva.PENDIENTE">
             <div class="card border-0 bg-light h-100 mb-0">
               <div class="card-body py-2 px-3">
-                <small class="text-muted d-block">Cancelación automática</small>
-                <div class="fw-semibold">{{ row.reservaDto?.cancelacionAutomatica === false ? 'No' : 'Sí' }}</div>
+                <small class="text-muted d-block">{{ 'Cancelación automática' | translate }}</small>
+                <div class="fw-semibold">{{ row.reservaDto?.cancelacionAutomatica === false ? ('No' | translate) : ('Sí' | translate) }}</div>
               </div>
             </div>
           </div>
@@ -303,7 +303,7 @@
             <div class="card border h-100 mb-0" *ngIf="row.reservaDto?.contribuyenteDto as contribuyente">
               <div class="card-header bg-light py-2 px-3">
                 <h6 class="mb-0 d-flex align-items-center gap-2 flex-wrap">
-                  <span><i class="ri-user-line me-2"></i>Contribuyente</span>
+                  <span><i class="ri-user-line me-2"></i>{{ 'Contribuyente' | translate }}</span>
                   <span
                     class="badge"
                     [ngClass]="contribuyente.estadoUsuario === 'ACTIVO' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'">
@@ -315,14 +315,14 @@
               <div class="card-body py-2 px-3">
                 <div class="row g-2">
                   <div class="col-12">
-                    <small class="text-muted d-block">Nombre</small>
+                    <small class="text-muted d-block">{{ 'Nombre' | translate }}</small>
                     <div class="fw-semibold">
                       {{ contribuyente.nombreCompleto || (contribuyente.nombre + ' ' + contribuyente.primerApellido + ' ' + (contribuyente.segundoApellido || '')) }}
                     </div>
                   </div>
 
                   <div class="col-12">
-                    <small class="text-muted d-block">{{ contribuyente.tipoDocumento || 'Documento' }}</small>
+                    <small class="text-muted d-block">{{ contribuyente.tipoDocumento || ('Documento' | translate) }}</small>
                     <div class="fw-semibold">
                       {{ contribuyente.numeroDocumento || 'N/A' }}
                       <span *ngIf="contribuyente.expedido">
@@ -332,7 +332,7 @@
                   </div>
 
                   <div class="col-8">
-                    <small class="text-muted d-block">Tipo</small>
+                    <small class="text-muted d-block">{{ 'Tipo' | translate }}</small>
                     <div class="fw-semibold">
                       {{ contribuyente.tipoContribuyente == 'NA' ? 'Contribuyente Natural' : 'Contribuyente Jurídico' }}
                     </div>
@@ -343,17 +343,17 @@
                     <span
                       class="badge"
                       [ngClass]="contribuyente.verificadoRuat ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning'">
-                      {{ contribuyente.verificadoRuat ? 'Verificado' : 'No verificado' }}
+                      {{ contribuyente.verificadoRuat ? ('Verificado' | translate) : ('No verificado' | translate) }}
                     </span>
                   </div>
 
                   <div class="col-8" *ngIf="contribuyente.email">
-                    <small class="text-muted d-block">Email</small>
+                    <small class="text-muted d-block">{{ 'Email' | translate }}</small>
                     <div class="fw-semibold">{{ contribuyente.email }}</div>
                   </div>
 
                   <div class="col-4">
-                    <small class="text-muted d-block">Teléfono</small>
+                    <small class="text-muted d-block">{{ 'Teléfono' | translate }}</small>
                     <div class="fw-semibold">{{ contribuyente.telefono || 'N/A' }}</div>
                   </div>
 
@@ -362,7 +362,7 @@
                       Deportista Élite
                     </span>
                     <span *ngIf="contribuyente.estaSancionado" class="badge bg-danger-subtle text-danger">
-                      Sancionado
+                      {{ 'Sancionado' | translate }}
                     </span>
                   </div>
                 </div>
@@ -382,12 +382,12 @@
               <div class="card-body py-2 px-3">
                 <div class="row g-2">
                   <div class="col-9">
-                    <small class="text-muted d-block">Complejo</small>
+                    <small class="text-muted d-block">{{ 'Complejo' | translate }}</small>
                     <div class="fw-semibold">{{ campoDeportivo.complejoDto.nombre || 'N/A' }}</div>
                   </div>
 
                   <div class="col-3">
-                    <small class="text-muted d-block">Categoría</small>
+                    <small class="text-muted d-block">{{ 'Categoría' | translate }}</small>
                     <div class="fw-semibold">{{ campoDeportivo.categoria || row.categoria || 'N/A' }}</div>
                   </div>
 
@@ -417,11 +417,11 @@
                   </div>
 
                   <div class="col-3">
-                    <small class="text-muted d-block">Iluminación</small>
+                    <small class="text-muted d-block">{{ 'Iluminación' | translate }}</small>
                     <span
                       class="badge"
                       [ngClass]="campoDeportivo.tieneIluminacion ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'">
-                      {{ campoDeportivo.tieneIluminacion ? 'Sí' : 'No' }}
+                      {{ campoDeportivo.tieneIluminacion ? ('Sí' | translate) : ('No' | translate) }}
                     </span>
                   </div>
 
@@ -430,7 +430,7 @@
                     <span
                       class="badge"
                       [ngClass]="campoDeportivo.accesoLibre ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'">
-                      {{ campoDeportivo.accesoLibre ? 'Sí' : 'No' }}
+                      {{ campoDeportivo.accesoLibre ? ('Sí' | translate) : ('No' | translate) }}
                     </span>
                   </div>
 
@@ -439,7 +439,7 @@
                     <span
                       class="badge"
                       [ngClass]="campoDeportivo.requiereAprobacion ? 'bg-warning-subtle text-warning' : 'bg-success-subtle text-success'">
-                      {{ campoDeportivo.requiereAprobacion ? 'Sí' : 'No' }}
+                      {{ campoDeportivo.requiereAprobacion ? ('Sí' | translate) : ('No' | translate) }}
                     </span>
                   </div>
                 </div>
@@ -470,7 +470,7 @@
                   </div>
 
                   <div class="col-md-3">
-                    <small class="text-muted d-block">Personas</small>
+                    <small class="text-muted d-block">{{ 'Personas' | translate }}</small>
                     <div class="fw-semibold">{{ row.cantidadPersonas || 'N/A' }}</div>
                   </div>
 
@@ -526,11 +526,11 @@
                 <div class="row g-2">
                   <div class="col-md-3">
                     <small class="text-muted d-block">Reserva Gratuita</small>
-                    <div class="fw-semibold">Sí</div>
+                    <div class="fw-semibold">{{ 'Sí' | translate }}</div>
                   </div>
 
                   <div class="col-md-9">
-                    <small class="text-muted d-block">Motivo</small>
+                    <small class="text-muted d-block">{{ 'Motivo' | translate }}</small>
                     <div class="fw-semibold">{{ row.reservaDto?.motivoGratuidad || 'No especificado' }}</div>
                   </div>
                 </div>
@@ -542,19 +542,19 @@
             <div class="card border-info mb-0">
               <div class="card-header bg-info-subtle py-2 px-3">
                 <h6 class="mb-0">
-                  <i class="ri-team-line me-2"></i>Organización
+                  <i class="ri-team-line me-2"></i>{{ 'Organización' | translate }}
                 </h6>
               </div>
 
               <div class="card-body py-2 px-3">
                 <div class="row g-2">
                   <div class="col-md-4">
-                    <small class="text-muted d-block">Nombre</small>
+                    <small class="text-muted d-block">{{ 'Nombre' | translate }}</small>
                     <div class="fw-semibold">{{ row.reservaDto?.organizacionDto?.nombre || 'N/A' }}</div>
                   </div>
 
                   <div class="col-md-4">
-                    <small class="text-muted d-block">Tipo</small>
+                    <small class="text-muted d-block">{{ 'Tipo' | translate }}</small>
                     <div class="fw-semibold">{{ formatTipoOrganizacion(row.reservaDto?.organizacionDto?.tipoOrganizacion) }}</div>
                   </div>
 
@@ -564,7 +564,7 @@
                   </div>
 
                   <div class="col-md-4" *ngIf="row.reservaDto?.organizacionDto?.telefono">
-                    <small class="text-muted d-block">Teléfono</small>
+                    <small class="text-muted d-block">{{ 'Teléfono' | translate }}</small>
                     <div class="fw-semibold">{{ row.reservaDto?.organizacionDto?.telefono }}</div>
                   </div>
 
@@ -705,7 +705,7 @@
         <div class="card border mb-2">
           <div class="card-header bg-light py-2 px-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
             <h6 class="mb-0">
-              <i class="ri-money-dollar-circle-line me-2"></i>Información de Pago
+              <i class="ri-money-dollar-circle-line me-2"></i>{{ 'Información de Pago' | translate }}
             </h6>
             <span *ngIf="row.reservaDto?.pagosDtoList?.length" class="badge bg-info">
               {{ row.reservaDto?.pagosDtoList?.length }} registro(s)
@@ -721,10 +721,10 @@
                 <table class="table table-sm align-middle mb-2">
                   <thead class="table-light">
                     <tr>
-                      <th>Fecha</th>
-                      <th>Monto</th>
+                      <th>{{ 'Fecha' | translate }}</th>
+                      <th>{{ 'Monto' | translate }}</th>
                       <th>Forma</th>
-                      <th>Estado</th>
+                      <th>{{ 'Estado' | translate }}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -757,11 +757,11 @@
                         <div class="fw-semibold">{{ pago.entidadFinanciera }}</div>
                       </div>
                       <div class="col-md-4" *ngIf="pago.folio">
-                        <small class="text-muted d-block">Folio</small>
+                        <small class="text-muted d-block">{{ 'Folio' | translate }}</small>
                         <div class="fw-semibold">{{ pago.folio }}</div>
                       </div>
                       <div class="col-md-4" *ngIf="pago.observaciones">
-                        <small class="text-muted d-block">Observaciones</small>
+                        <small class="text-muted d-block">{{ 'Observaciones' | translate }}</small>
                         <div class="fw-semibold">{{ pago.observaciones }}</div>
                       </div>
                     </div>
@@ -789,7 +789,7 @@
           </div>
         </div>
 
-        <div *ngIf="row.observaciones" class="card border mb-0">
+        <div *ngIf="row.reservaDto?.observaciones" class="card border mb-0">
           <div class="card-header bg-light py-2 px-3">
             <h6 class="mb-0">
               <i class="ri-file-text-line me-2"></i>Observaciones de la Reserva
@@ -797,7 +797,7 @@
           </div>
           <div class="card-body py-2 px-3">
             <small class="text-muted d-block">Detalle</small>
-            <div class="fw-semibold">{{ row.observaciones }}</div>
+            <div class="fw-semibold">{{ row.reservaDto?.observaciones }}</div>
           </div>
         </div>
       </div>
@@ -810,7 +810,7 @@
     </button>
 
     <button type="button" class="btn btn-light" (click)="onCloseModal()">
-      <i class="ri-close-line me-1"></i>Cancelar
+      <i class="ri-close-line me-1"></i>{{ 'Cancelar' | translate }}
     </button>
   </div>
 </div>
@@ -820,31 +820,31 @@
 <ng-container *ngIf="accion === 'annularModal'">
   <div class="modal-content position-relative">
     <button type="button" class="btn-close position-absolute top-0 end-0 m-3 z-1"
-            (click)="onCloseModal()" aria-label="Cerrar"></button>
+            (click)="onCloseModal()" [attr.aria-label]="'Cerrar' | translate"></button>
     <div class="modal-body py-4"  [class.disabled]="showLoading">
       <div class="text-center">
         <div class="fs-15 mx-4 mx-sm-5">
             <h4>{{ closeAction?.kind === 'annul' ? 'Anular reserva' : closeAction?.label }}</h4>
             <p class="text-muted mx-4 mb-0">
               Esta acción no podrá ser revertida, la reserva "<strong>{{row.reservaDto?.numeroReserva}}</strong>" 
-              {{ closeAction?.kind === 'reject' ? 'será rechazada administrativamente, sin operaciones en RUAT.' : closeAction?.kind === 'cancel' ? 'será cancelada localmente; no tiene tasa que anular en RUAT.' : 'será cancelada solamente después de que RUAT confirme la anulación de la tasa.' }}
+              {{ closeAction?.kind === 'reject' ? 'será rechazada administrativamente, sin operaciones en RUAT.' : closeAction?.kind === 'cancel' ? 'será cancelada localmente; no tiene tasa que anular en RUAT.' : ('será cancelada solamente después de que RUAT confirme la anulación de la tasa.' | translate) }}
             </p>
         </div>
       </div>   
       <form #annulForm="ngForm" (ngSubmit)="annularData(annulForm.value)" class="mt-3">
         <div class="mx-4 mx-sm-5">
           <div class="mb-2" *ngIf="closeAction?.kind === 'annul'; else localReason">
-            <label for="motivo" class="form-label">Motivo de la anulación *</label>
+            <label for="motivo" class="form-label">{{ 'Motivo de la anulación *' | translate }}</label>
             <select class="form-control" name="motivo" [(ngModel)]="motivo"
               required #motivoCtrl="ngModel"
               [class.is-invalid]="motivoCtrl.invalid && motivoCtrl.touched">
-              <option value="">Seleccione un motivo</option>
-              <option value="A SOLICITUD DEL CONTRIBUYENTE">A solicitud del contribuyente</option>
-              <option value="NO SE EFECTUO EL PAGO EN EL DIA DE REGISTRO">No se efectuó el pago en el día del registro</option>
-              <option value="REGISTRO DE DATOS INCONSISTENTES">Registro de datos inconsistentes</option>
+              <option value="">{{ 'Seleccione un motivo' | translate }}</option>
+              <option value="A SOLICITUD DEL CONTRIBUYENTE">{{ 'A solicitud del contribuyente' | translate }}</option>
+              <option value="NO SE EFECTUO EL PAGO EN EL DIA DE REGISTRO">{{ 'No se efectuó el pago en el día del registro' | translate }}</option>
+              <option value="REGISTRO DE DATOS INCONSISTENTES">{{ 'Registro de datos inconsistentes' | translate }}</option>
             </select>
             <div *ngIf="motivoCtrl.invalid && motivoCtrl.touched" class="invalid-feedback">
-              El motivo es requerido.
+              {{ 'El motivo es requerido.' | translate }}
             </div>
           </div>
           <ng-template #localReason>
@@ -854,19 +854,19 @@
             </div>
           </ng-template>
           <div class="mb-2" *ngIf="closeAction?.kind === 'annul'">
-            <label for="observation" class="form-label">Observación *</label>
-            <input type="text" class="form-control" placeholder="Mínimo 11 caracteres"
+            <label for="observation" class="form-label">{{ 'Observación *' | translate }}</label>
+            <input type="text" class="form-control" [placeholder]="'Mínimo 11 caracteres' | translate"
               name="observation" [(ngModel)]="observation"
               required minlength="11" #observationCtrl="ngModel"
               [class.is-invalid]="observationCtrl.invalid && observationCtrl.touched">
             <div *ngIf="observationCtrl.invalid && observationCtrl.touched" class="invalid-feedback">
-              <div *ngIf="observationCtrl.errors?.['required']">La observación es requerida.</div>
-              <div *ngIf="observationCtrl.errors?.['minlength']">Mínimo 11 caracteres.</div>
+              <div *ngIf="observationCtrl.errors?.['required']">{{ 'La observación es requerida.' | translate }}</div>
+              <div *ngIf="observationCtrl.errors?.['minlength']">{{ 'Mínimo 11 caracteres.' | translate }}</div>
             </div>
           </div>
           <p class="text-muted small mb-0">
             <i class="ri-alert-line me-1"></i>
-            Al confirmar no podrá reactivar esta reserva nuevamente.
+            {{ 'Al confirmar no podrá reactivar esta reserva nuevamente.' | translate }}
           </p>
         </div>
       </form>         
@@ -874,7 +874,7 @@
         <button class="btn btn-link link-success fw-medium text-decoration-none" 
           (click)="onCloseModal()"
           [disabled]="showLoading">
-          <i class="ri-close-line me-1 align-middle"></i> Cancelar
+          <i class="ri-close-line me-1 align-middle"></i> {{ 'Cancelar' | translate }}
         </button>
         <button type="button" class="btn w-sm btn-danger" 
           [disabled]="annulForm.invalid || !motivo.trim() || !closeAction || showLoading"
@@ -883,7 +883,7 @@
           <i class="ri-delete-bin-line me-1 align-middle"></i> {{ closeAction?.label }}
         </span>
         <span *ngIf="showLoading">
-          <span class="spinner-border spinner-border-sm me-2"></span>Procesando...
+          <span class="spinner-border spinner-border-sm me-2"></span>{{ 'Procesando...' | translate }}
         </span>
         </button>
       </div>
@@ -917,15 +917,15 @@
               </span>
             </div>
             <div class="col-md-4">
-              <small class="text-muted d-block">Periodo</small>
+              <small class="text-muted d-block">{{ 'Periodo' | translate }}</small>
               <div class="fw-semibold">{{ row.fechaInicio | date:'dd/MM/yyyy' }} - {{ row.fechaFin | date:'dd/MM/yyyy' }}</div>
             </div>
             <div class="col-md-6">
-              <small class="text-muted d-block">Campo deportivo</small>
+              <small class="text-muted d-block">{{ 'Campo deportivo' | translate }}</small>
               <div class="fw-semibold">{{ row.reservaDto?.campoDeportivoDto?.nombre || 'N/A' }}</div>
             </div>
             <div class="col-md-6">
-              <small class="text-muted d-block">Contribuyente</small>
+              <small class="text-muted d-block">{{ 'Contribuyente' | translate }}</small>
               <div class="fw-semibold">{{ row.reservaDto?.contribuyenteDto?.nombreCompleto || row.reservaDto?.contribuyenteDto?.nombre || 'N/A' }}</div>
             </div>
           </div>
@@ -959,7 +959,7 @@
     </div>
     <div class="modal-footer border-top py-2 px-3">
       <button type="button" class="btn btn-light" (click)="onCloseModal()" [disabled]="showLoading">
-        <i class="ri-close-line me-1"></i>Cancelar
+        <i class="ri-close-line me-1"></i>{{ 'Cancelar' | translate }}
       </button>
       <button type="button" class="btn btn-warning"
         [disabled]="noShowForm.invalid || showLoading"
@@ -993,15 +993,15 @@
         <div class="card-body py-2 px-3">
           <div class="row g-2">
             <div class="col-md-4">
-              <small class="text-muted d-block">Tasa</small>
-              <div class="fw-semibold">{{ row.reservaDto?.numeroTasa || 'Pendiente' }}</div>
+              <small class="text-muted d-block">{{ 'Tasa' | translate }}</small>
+              <div class="fw-semibold">{{ row.reservaDto?.numeroTasa || ('Pendiente' | translate) }}</div>
             </div>
             <div class="col-md-4">
-              <small class="text-muted d-block">Contribuyente</small>
+              <small class="text-muted d-block">{{ 'Contribuyente' | translate }}</small>
               <div class="fw-semibold">{{ row.reservaDto?.contribuyenteDto?.nombreCompleto || row.reservaDto?.contribuyenteDto?.nombre }}</div>
             </div>
             <div class="col-md-4">
-              <small class="text-muted d-block">Monto</small>
+              <small class="text-muted d-block">{{ 'Monto' | translate }}</small>
               <div class="fw-semibold">Bs. {{ row.reservaDto?.montoTotal }}</div>
             </div>
             <div class="col-md-4">
@@ -1009,7 +1009,7 @@
               <div class="fw-semibold">{{ row.fechaInicio | date:'dd/MM/yyyy' }} - {{ row.fechaFin | date:'dd/MM/yyyy' }}</div>
             </div>
             <div class="col-md-4">
-              <small class="text-muted d-block">Tipo de cobro</small>
+              <small class="text-muted d-block">{{ 'Tipo de cobro' | translate }}</small>
               <div class="fw-semibold">{{ formatTipoCobro(row.reservaDto?.tarifaDto?.tipoCobro) }}</div>
             </div>
             <div class="col-md-4" *ngIf="row.reservaDto?.tarifaDto?.tipoCobro === 'mensualidad'">
@@ -1084,14 +1084,14 @@
 
     <div class="modal-footer border-top py-2 px-3">
       <button type="button" class="btn btn-light" (click)="onCloseModal()" [disabled]="showLoading">
-        <i class="ri-close-line me-1"></i>Cancelar
+        <i class="ri-close-line me-1"></i>{{ 'Cancelar' | translate }}
       </button>
       <button type="button" class="btn"
         [class]="validationForm.value.validationStatus === 'APROBADA' ? 'btn-success' : 'btn-danger'"
         (click)="validateReservation()"
         [disabled]="showLoading || !validationForm.valid">
         <i class="ri-check-line me-1"></i>
-        {{ showLoading ? 'Procesando...' :
+        {{ showLoading ? ('Procesando...' | translate) :
           (validationForm.value.validationStatus === 'APROBADA' ? 'Aprobar Reserva' : 'Rechazar Reserva') }}
       </button>
     </div>
@@ -1099,7 +1099,7 @@
     <div id="elmLoader" *ngIf="showLoading" class="modal-backdrop fade show">
       <div class="d-flex justify-content-center align-items-center h-100">
         <div class="spinner-border text-white avatar-sm" role="status">
-          <span class="visually-hidden">Cargando...</span>
+          <span class="visually-hidden">{{ 'Cargando...' | translate }}</span>
         </div>
         <div class="text-white ms-2">
           {{ validationForm.value.validationStatus === 'APROBADA' ? 'Aprobando...' : 'Rechazando...' }}

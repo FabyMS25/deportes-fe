@@ -19,10 +19,11 @@ import { EstadoReserva, EstadoValidacion, EstadoPago, StatusUtils } from 'src/ap
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { NgbNavModule } from '@ng-bootstrap/ng-bootstrap';
+import { TranslateModule } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-booking-periodo-modal', standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, NgbNavModule, TicketComponent],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, NgbNavModule, TicketComponent, TranslateModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './modal-booking-school.component.html',
   styleUrls: ['./modal-booking-school.component.scss']

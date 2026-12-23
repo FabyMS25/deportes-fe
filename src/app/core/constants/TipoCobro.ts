@@ -15,11 +15,6 @@ export const TipoCobro = [
     label: "Por Evento",
   },
   {
-    id: "4",
-    value: "por_club",
-    label: "Por Club",
-  },
-  {
     id: "5",
     value: "por_sesion",
     label: "Por Sesión",

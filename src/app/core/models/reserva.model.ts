@@ -28,6 +28,7 @@ export interface Reserva{
   numeroReserva:string;
   numeroTasa?:string;
   montoTotal:number;
+  observaciones?: string;
 
   estadoReserva:EstadoReserva;
   estadoValidacion:EstadoValidacion;  

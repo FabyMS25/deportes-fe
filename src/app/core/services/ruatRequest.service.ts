@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, throwError } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from 'src/environments/environment';
 
@@ -223,6 +223,10 @@ export class RuatRequestsService {
   }
 
   createTasa(data: any, codigoContribuyente: string): Observable<any> {
+    const observacion = String(data?.observacion ?? '').trim();
+    if (observacion.length < 10 || observacion.length > 500) {
+      return throwError(() => new Error('La observación para RUAT debe tener entre 10 y 500 caracteres.'));
+    }
     const requestData = {
       'tasa': {
         codigoContribuyente: codigoContribuyente,
@@ -231,7 +235,7 @@ export class RuatRequestsService {
           tipoArancel: concept.tipoArancel,
           monto: concept.monto
         })),
-        observacion: data.observacion
+        observacion
       }
     };
     return this.ruatPost(`${apiUrl}/creartasa`, requestData);

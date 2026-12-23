@@ -57,7 +57,7 @@ export class BookingRecurrentComponent implements OnInit {
     { value: TipoContribuyenteReserva.JURIDICA, label: 'Persona jurídica' }
   ];
   tipoOrganizacionOptions = OrganizacionReservaOptions;
-  sortBy = 'fechaInicio';
+  sortBy = 'reservaDto.fechaActualizacion';
   sortDirection: 'asc' | 'desc' = 'desc';
   userRole: UserRoleName = UserRoles.CONTRIBUYENTE;
   userData!: any;
@@ -100,7 +100,7 @@ export class BookingRecurrentComponent implements OnInit {
     { header: 'Tipo Contribuyente', value: i => i.reservaDto?.contribuyenteDto?.tipoContribuyente || '-' },
     { header: 'Contribuyente', value: i => i.reservaDto?.contribuyenteDto?.nombreCompleto || `${i.reservaDto?.contribuyenteDto?.nombre || ''} ${i.reservaDto?.contribuyenteDto?.primerApellido || ''} ${i.reservaDto?.contribuyenteDto?.segundoApellido || ''}`.replace(/\s+/g, ' ').trim() || '-' },
     { header: 'Carnet', value: i => i.reservaDto?.contribuyenteDto?.numeroDocumento || '-' },
-    { header: 'Observaciones', value: i => i.observaciones || '-' },
+    { header: 'Observaciones', value: i => i.reservaDto?.observaciones || '-' },
   ];
   csvExportItems: ReservaRecurrente[] = [];
   searchResults: any;

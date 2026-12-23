@@ -17,7 +17,6 @@ export interface ReservaRecurrente {
   activo:Boolean;
   categoria?: string; //saved concatenado to show later like categoria1, categoria 2
   superficie?: string; //saved to show later
-  observaciones?: string;
   
   tableroDto: Tablero;
   reservaDto?: Reserva;

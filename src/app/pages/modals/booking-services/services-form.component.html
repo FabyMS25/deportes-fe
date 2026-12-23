@@ -1,0 +1,355 @@
+<ng-container *ngIf="accion === 'annularModal'">
+  <div class="modal-content position-relative">
+    <button type="button" class="btn-close position-absolute top-0 end-0 m-3 z-1" (click)="close()" [attr.aria-label]="'Cerrar' | translate"></button>
+    <div class="modal-body py-4" [class.disabled]="isLoading">
+      <div class="text-center">
+        <div class="fs-15 mx-4 mx-sm-5">
+          <h4>{{ closeAction?.kind === 'annul' ? ('Anular reserva' | translate) : ((closeAction?.label || '') | translate) }}</h4>
+          <p class="text-muted mx-4 mb-0">
+            {{ 'Esta acción no podrá ser revertida, la reserva' | translate }}
+            "<strong>{{ reservation?.numeroReserva }}</strong>"
+            {{ 'será cancelada solamente después de que RUAT confirme la anulación de la tasa.' | translate }}
+          </p>
+        </div>
+      </div>
+      <form #annulForm="ngForm" class="mt-3">
+        <div class="mx-4 mx-sm-5">
+          <div class="mb-2">
+            <label for="motivo" class="form-label">{{ 'Motivo de la anulación *' | translate }}</label>
+            <select class="form-control" name="motivo" [(ngModel)]="motivo" required #motivoCtrl="ngModel"
+              [class.is-invalid]="motivoCtrl.invalid && motivoCtrl.touched">
+              <option value="">{{ 'Seleccione un motivo' | translate }}</option>
+              <option value="A SOLICITUD DEL CONTRIBUYENTE">{{ 'A solicitud del contribuyente' | translate }}</option>
+              <option value="NO SE EFECTUO EL PAGO EN EL DIA DE REGISTRO">{{ 'No se efectuó el pago en el día del registro' | translate }}</option>
+              <option value="REGISTRO DE DATOS INCONSISTENTES">{{ 'Registro de datos inconsistentes' | translate }}</option>
+            </select>
+            <div *ngIf="motivoCtrl.invalid && motivoCtrl.touched" class="invalid-feedback">{{ 'El motivo es requerido.' | translate }}</div>
+          </div>
+          <div class="mb-2">
+            <label for="observation" class="form-label">{{ 'Observación *' | translate }}</label>
+            <input type="text" class="form-control" [placeholder]="'Mínimo 11 caracteres' | translate" name="observation"
+              [(ngModel)]="observation" required minlength="11" maxlength="500" #observationCtrl="ngModel"
+              [class.is-invalid]="observationCtrl.invalid && observationCtrl.touched">
+            <div *ngIf="observationCtrl.invalid && observationCtrl.touched" class="invalid-feedback">
+              <div *ngIf="observationCtrl.errors?.['required']">{{ 'La observación es requerida.' | translate }}</div>
+              <div *ngIf="observationCtrl.errors?.['minlength']">{{ 'Mínimo 11 caracteres.' | translate }}</div>
+            </div>
+          </div>
+          <p class="text-muted small mb-0"><i class="ri-alert-line me-1"></i>{{ 'Al confirmar no podrá reactivar esta reserva nuevamente.' | translate }}</p>
+        </div>
+      </form>
+      <div class="d-flex gap-2 justify-content-center mt-4">
+        <button class="btn btn-link link-success fw-medium text-decoration-none" (click)="close()" [disabled]="isLoading">
+          <i class="ri-close-line me-1 align-middle"></i>{{ 'Cancelar' | translate }}
+        </button>
+        <button type="button" class="btn w-sm btn-danger" [disabled]="annulForm.invalid || !motivo.trim() || !closeAction || isLoading" (click)="annul()">
+          <span *ngIf="!isLoading"><i class="ri-delete-bin-line me-1 align-middle"></i>{{ (closeAction?.label || '') | translate }}</span>
+          <span *ngIf="isLoading"><span class="spinner-border spinner-border-sm me-2"></span>{{ 'Procesando...' | translate }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</ng-container>
+
+<div class="modal-content" *ngIf="accion === 'create'">
+  <div class="modal-header border-bottom py-2">
+    <div>
+      <h5 class="modal-title mb-0">{{ 'Nueva liquidación de servicios' | translate }}</h5>
+      <small class="text-muted">{{ 'Registre una liquidación para un solo campo deportivo.' | translate }}</small>
+    </div>
+    <button type="button" class="btn-close" [attr.aria-label]="'Cerrar' | translate" (click)="close()"></button>
+  </div>
+  <div class="modal-body services-form-body">
+    <div *ngIf="isLoading" class="text-center py-4"><span class="spinner-border text-primary"></span><p class="text-muted mt-2">{{ 'Cargando campos, tarifas y contribuyentes...' | translate }}</p></div>
+    <form *ngIf="!isLoading" #form="ngForm" (ngSubmit)="save()">
+      <div class="card border mb-3">
+        <div class="card-header bg-light py-2"><h6 class="mb-0">{{ 'Datos de la liquidación' | translate }}</h6></div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">{{ 'Complejo deportivo *' | translate }}</label>
+              <select class="form-select" name="complex" [(ngModel)]="selectedComplexUuid" (ngModelChange)="complexChanged()" required>
+                <option value="">{{ 'Seleccione un complejo' | translate }}</option>
+                <option *ngFor="let complex of complexes" [value]="complex.uuid">{{ complex.nombre }}</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">{{ 'Campo deportivo *' | translate }}</label>
+              <select class="form-select" name="field" [(ngModel)]="selectedFieldUuid" (ngModelChange)="fieldChanged()" [disabled]="!selectedComplexUuid" required>
+                <option value="">{{ selectedComplexUuid ? ('Seleccione un campo' | translate) : ('Primero seleccione un complejo' | translate) }}</option>
+                <option *ngFor="let field of availableFields" [value]="field.uuid">{{ field.nombre }}</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">{{ 'Contribuyente responsable *' | translate }}</label>
+              <div class="position-relative">
+                <input class="form-control" name="responsibleSearch" [(ngModel)]="contributorSearch"
+                       (ngModelChange)="searchContributors($event)" [placeholder]="'Buscar por nombre, documento o correo' | translate" autocomplete="off" required>
+                <div *ngIf="contributorSearch && filteredContributors.length" class="services-contributor-results">
+                  <button type="button" class="list-group-item list-group-item-action" *ngFor="let contributor of filteredContributors | slice:0:20" (click)="selectContributor(contributor)">
+                    {{ contributor.nombreCompleto || (contributor.nombre + ' ' + contributor.primerApellido) }}
+                    <small class="d-block text-muted">{{ contributor.numeroDocumento || contributor.email }}</small>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">{{ 'Fecha inicio *' | translate }}</label>
+              <input type="date" class="form-control" name="fechaInicio" [(ngModel)]="fechaInicio" (ngModelChange)="dateRangeChanged()" required>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">{{ 'Fecha fin *' | translate }}</label>
+              <input type="date" class="form-control" name="fechaFin" [(ngModel)]="fechaFin" (ngModelChange)="dateRangeChanged()" [min]="fechaInicio" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label">{{ 'Observaciones *' | translate }} <small class="text-muted">{{ '(10–500 caracteres)' | translate }}</small></label>
+              <textarea class="form-control" name="observaciones" [(ngModel)]="observaciones" rows="2" minlength="10" maxlength="500" required></textarea>
+              <div class="form-text text-end">{{ observaciones.length || 0 }}/500</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div *ngIf="selectedFieldUuid && !availableTariffs.length" class="alert alert-warning">
+        {{ 'El campo no tiene tarifas activas para el clasificador de servicios configurado.' | translate }}
+      </div>
+      <div class="card border mb-3">
+        <div class="card-body py-2">
+          <label class="form-label mb-1">{{ 'Método de registro *' | translate }}</label>
+          <select class="form-select" name="registrationMethod" [(ngModel)]="registrationMethod" required>
+            <option value="RESUMEN">{{ 'Resumen manual por tarifa' | translate }}</option>
+            <option value="LIBRO_DETALLADO">{{ 'Seleccionar detalles del libro' | translate }}</option>
+            <option value="MIXTO">{{ 'Resumen manual y detalles del libro' | translate }}</option>
+          </select>
+        </div>
+      </div>
+      <div class="card border mb-3" *ngIf="registrationMethod !== 'LIBRO_DETALLADO'">
+        <div class="card-header bg-light py-2 d-flex justify-content-between align-items-center">
+          <h6 class="mb-0">{{ 'Resumen por tarifa' | translate }}</h6>
+          <small class="text-muted">{{ 'Tarifas del campo seleccionado' | translate }}</small>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm table-bordered align-middle mb-0">
+            <thead class="table-light"><tr><th>{{ 'Tarifa' | translate }}</th><th>{{ 'Tipo' | translate }}</th><th class="text-end">{{ 'Cantidad' | translate }}</th><th class="text-end">{{ 'Precio' | translate }}</th><th class="text-end">{{ 'Subtotal' | translate }}</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let item of summaryRows; let i = index">
+                <td>{{ tariffByUuid(item.tarifaUuid)?.descripcion || ('Tarifa' | translate) }}</td>
+                <td>{{ (tariffByUuid(item.tarifaUuid)?.tipoCobro || '—') | translate }}</td>
+                <td><input type="number" class="form-control form-control-sm text-end" [name]="'summaryQuantity' + i" [(ngModel)]="item.cantidad" min="1" step="1"></td>
+                <td class="text-end">{{ tariffByUuid(item.tarifaUuid)?.precioBase | number:'1.2-2' }} Bs.</td>
+                <td class="text-end">{{ rowSubtotal(item) | number:'1.2-2' }} Bs.</td>
+              </tr>
+              <tr *ngIf="!summaryRows.length"><td colspan="5" class="text-center text-muted">{{ 'Seleccione un campo con tarifas de servicios activas.' | translate }}</td></tr>
+            </tbody>
+            <tfoot><tr><th colspan="4" class="text-end">{{ 'Subtotal resumen' | translate }}</th><th class="text-end">{{ groupedTotal | number:'1.2-2' }} Bs.</th></tr></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div *ngIf="availableBookEntries.length && registrationMethod !== 'RESUMEN'" class="card border mb-3">
+        <div class="card-header bg-light">
+          <h6 class="mb-0">{{ 'Detalles del libro disponibles para este campo' | translate }}</h6>
+          <small class="text-muted">{{ 'Seleccione los detalles dentro del rango de la liquidación; se agruparán por tarifa.' | translate }}</small>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm table-bordered align-middle mb-0">
+            <thead class="table-light"><tr><th></th><th>{{ 'Cliente' | translate }}</th><th>{{ 'Tipo' | translate }}</th><th>{{ 'Tarifa' | translate }}</th><th>{{ 'Fecha / periodo' | translate }}</th><th class="text-end">{{ 'Importe' | translate }}</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let entry of availableBookEntriesInRange">
+                <td class="text-center"><input type="checkbox" [checked]="isBookEntrySelected(entry.uuid)" (change)="toggleBookEntry(entry.uuid)" [attr.aria-label]="'Seleccionar detalle ' + entry.clienteNombre"></td>
+                <td>{{ entry.clienteNombre }}</td>
+                <td>{{ entry.tipoEntrada === 'MEMBRESIA' ? ('Membresía' | translate) : ('Sesión' | translate) }}</td>
+                <td>{{ tariffLabel(entry.tarifaUuid) }}</td>
+                <td>{{ entry.tipoEntrada === 'MEMBRESIA' ? ((entry.fechaInicio | date:'dd/MM/yyyy') + ' – ' + (entry.fechaFin | date:'dd/MM/yyyy')) : (entry.fechaSesion | date:'dd/MM/yyyy') }}</td>
+                <td class="text-end">{{ entry.subtotal | number:'1.2-2' }} Bs.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="d-flex justify-content-end">
+        <div class="services-total">{{ 'Total de la liquidación' | translate }} <strong>{{ total | number:'1.2-2' }} Bs.</strong></div>
+      </div>
+    </form>
+  </div>
+  <div class="modal-footer border-top">
+    <button type="button" class="btn btn-light" [disabled]="isLoading" (click)="close()">{{ 'Cancelar' | translate }}</button>
+    <button type="button" class="btn btn-primary" [disabled]="isLoading || !canActivate.includes('CREAR')" (click)="save()">
+      <span *ngIf="isLoading" class="spinner-border spinner-border-sm me-1"></span>
+      {{ isLoading ? ('Guardando...' | translate) : 'Registrar liquidación' }}
+    </button>
+  </div>
+</div>
+
+<div class="modal-content modal-booking-recurrent" *ngIf="accion === 'show' && row">
+  <div class="modal-header border-bottom py-2 px-3">
+    <div class="d-flex w-100 align-items-start justify-content-between gap-3 gamq-reservation-header-layout">
+      <div class="d-flex align-items-start gap-2 gamq-reservation-heading">
+        <div class="flex-shrink-0 avatar-sm">
+          <span class="avatar-title rounded-circle bg-success-subtle text-success">
+            <img src="assets/icons/logos/logo-sm.png" class="img-fluid" alt="Logo">
+          </span>
+        </div>
+        <div class="gamq-reservation-heading-copy">
+          <div class="d-flex align-items-center gap-2 gamq-reservation-title-row">
+            <h5 class="modal-title mb-0">{{ 'Reserva' | translate }}: {{ reservation?.campoDeportivoDto?.nombre || 'N/A' }}</h5>
+            <span class="badge" [ngClass]="getStatusBadgeClass(reservation?.estadoReserva)">
+              {{ reservation?.estadoReserva || 'N/A' }}
+            </span>
+          </div>
+          <div class="text-muted small">{{ reservation?.campoDeportivoDto?.complejoDto?.nombre || 'N/A' }}</div>
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-2 justify-content-end gamq-reservation-actions">
+        <div class="text-end" *ngIf="reservation?.numeroTasa">
+          <small class="text-muted d-block text-uppercase">{{ 'Tasa' | translate }}</small>
+          <div class="fw-semibold">{{ reservation?.numeroTasa }}</div>
+        </div>
+        <div class="btn-group" role="group">
+          <button *ngIf="canActivate.includes('CONSULTAR')" type="button" class="btn btn-soft-primary btn-sm" [disabled]="isConsulting" (click)="consultPayment()">
+            <span *ngIf="isConsulting" class="spinner-border spinner-border-sm me-1"></span>
+            <i *ngIf="!isConsulting" class="ri-search-eye-line me-1"></i>{{ 'Consultar RUAT' | translate }}
+          </button>
+          <button *ngIf="closeAction" type="button" class="btn btn-soft-danger btn-sm" (click)="openDeleteModal()">
+            <i class="ri-close-line me-1"></i>{{ (closeAction.label || '') | translate }}
+          </button>
+          <button *ngIf="canActivate.includes('GENERAR TICKET')" type="button" class="btn btn-soft-info btn-sm" (click)="openTicket()">
+            <i class="ri-file-list-3-line me-1"></i>{{ 'Ticket' | translate }}
+          </button>
+        </div>
+        <button type="button" class="btn-close" [attr.aria-label]="'Cerrar' | translate" (click)="close()"></button>
+      </div>
+    </div>
+  </div>
+  <div class="modal-body py-2 px-3">
+    <div *ngIf="isLoadingDetail" class="text-center py-4"><span class="spinner-border text-primary"></span><p class="text-muted mt-2">{{ 'Cargando detalle...' | translate }}</p></div>
+    <ng-container *ngIf="!isLoadingDetail">
+      <ul class="nav nav-tabs nav-tabs-custom mb-3" role="tablist">
+        <li class="nav-item">
+          <button type="button" class="nav-link" [class.active]="activeShowTab === 1" (click)="activeShowTab = 1">
+            <i class="ri-information-line me-1"></i>{{ 'Información general' | translate }}
+          </button>
+        </li>
+        <li class="nav-item">
+          <button type="button" class="nav-link" [class.active]="activeShowTab === 2" (click)="activeShowTab = 2">
+            <i class="ri-book-2-line me-1"></i>{{ 'Libro detallado' | translate }}
+            <span class="badge bg-primary ms-1">{{ row.bookEntries?.length || 0 }}</span>
+          </button>
+        </li>
+      </ul>
+
+      <ng-container *ngIf="activeShowTab === 1">
+        <div *ngFor="let item of consultation" class="alert mb-3" [ngClass]="'alert-' + (item.type === 'error' ? 'danger' : item.type)">
+          <strong>{{ item.text }}</strong>
+          <div *ngIf="item.pagoData" class="small mt-1">
+            {{ 'Fecha de pago' | translate }}: {{ item.pagoData.fechaPago || 'N/A' }} · {{ 'Monto' | translate }}: {{ item.pagoData.montoPago || item.pagoData.montoPagado || 0 }} Bs. · {{ 'Folio' | translate }}: {{ item.pagoData.folio || 'N/A' }}
+          </div>
+          <div *ngIf="item.detalleLocal" class="small mt-1">{{ 'Sistema local' | translate }}: {{ item.detalleLocal }}</div>
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-md-3"><small class="text-muted d-block">{{ 'Campo deportivo' | translate }}</small><strong>{{ reservation?.campoDeportivoDto?.nombre || 'N/A' }}</strong></div>
+          <div class="col-md-3"><small class="text-muted d-block">{{ 'Responsable' | translate }}</small><strong>{{ reservation?.contribuyenteDto?.nombreCompleto || reservation?.contribuyenteDto?.nombre || 'N/A' }}</strong></div>
+          <div class="col-md-3"><small class="text-muted d-block">{{ 'Periodo informado' | translate }}</small><strong>{{ row.fechaInicio | date:'dd/MM/yyyy' }} – {{ row.fechaFin | date:'dd/MM/yyyy' }}</strong></div>
+          <div class="col-md-3"><small class="text-muted d-block">{{ 'Tasa RUAT' | translate }}</small><strong>{{ reservation?.numeroTasa || ('No registrada' | translate) }}</strong></div>
+          <div class="col-md-3"><small class="text-muted d-block">{{ 'Total' | translate }}</small><strong>{{ reservation?.montoTotal | number:'1.2-2' }} Bs.</strong></div>
+          <div class="col-md-3"><small class="text-muted d-block">{{ 'Fecha de creación' | translate }}</small><strong>{{ row.fechaCreacion ? (row.fechaCreacion | date:'dd/MM/yyyy HH:mm') : 'N/A' }}</strong></div>
+          <div class="col-md-6"><small class="text-muted d-block">{{ 'Observaciones' | translate }}</small><strong>{{ reservation?.observaciones || '—' }}</strong></div>
+        </div>
+        <div class="card border mb-3">
+          <div class="card-header bg-light py-2"><h6 class="mb-0">{{ 'Totales por tarifa y tipo' | translate }}</h6></div>
+          <div class="table-responsive">
+            <table class="table table-sm table-bordered align-middle mb-0">
+              <thead class="table-light"><tr><th>{{ 'Tarifa' | translate }}</th><th>{{ 'Tipo' | translate }}</th><th class="text-end">{{ 'Cantidad' | translate }}</th><th class="text-end">{{ 'Precio' | translate }}</th><th class="text-end">{{ 'Subtotal' | translate }}</th></tr></thead>
+              <tbody>
+                <tr *ngFor="let detail of reservation?.tarifaDetallesDtoList || []">
+                  <td>{{ detail.tarifaDto?.descripcion || detail.nombreConcepto || ('Tarifa' | translate) }}</td>
+                  <td>{{ (detail.tipoCobro || detail.tarifaDto?.tipoCobro || '—') | translate }}</td>
+                  <td class="text-end">{{ detail.cantidad }}</td>
+                  <td class="text-end">{{ detail.precioUnitario | number:'1.2-2' }} Bs.</td>
+                  <td class="text-end">{{ detail.subtotal | number:'1.2-2' }} Bs.</td>
+                </tr>
+                <tr *ngIf="!reservation?.tarifaDetallesDtoList?.length"><td colspan="5" class="text-center text-muted">{{ 'No hay detalles disponibles.' | translate }}</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </ng-container>
+
+      <ng-container *ngIf="activeShowTab === 2">
+        <div class="card border">
+          <div class="card-header bg-light py-2"><h6 class="mb-0">{{ 'Libro detallado utilizado en la liquidación' | translate }}</h6></div>
+          <div class="table-responsive" *ngIf="row.bookEntries?.length; else noBookEntries">
+            <table class="table table-sm table-bordered align-middle mb-0">
+              <thead class="table-light"><tr><th>{{ 'Cliente' | translate }}</th><th>{{ 'Tipo' | translate }}</th><th>{{ 'Tarifa' | translate }}</th><th>{{ 'Fecha / periodo' | translate }}</th><th class="text-end">{{ 'Subtotal' | translate }}</th></tr></thead>
+              <tbody><tr *ngFor="let entry of row.bookEntries">
+                <td>{{ entry.clienteNombre }}</td><td>{{ entry.tipoEntrada === 'MEMBRESIA' ? ('Membresía' | translate) : ('Sesión' | translate) }}</td><td>{{ tariffLabel(entry.tarifaUuid) }}</td>
+                <td>{{ entry.tipoEntrada === 'MEMBRESIA' ? ((entry.fechaInicio | date:'dd/MM/yyyy') + ' – ' + (entry.fechaFin | date:'dd/MM/yyyy')) : (entry.fechaSesion | date:'dd/MM/yyyy') }}</td>
+                <td class="text-end">{{ entry.subtotal | number:'1.2-2' }} Bs.</td>
+              </tr></tbody>
+            </table>
+          </div>
+          <ng-template #noBookEntries><div class="card-body text-center text-muted">{{ 'Esta liquidación no utilizó detalles del libro.' | translate }}</div></ng-template>
+        </div>
+      </ng-container>
+    </ng-container>
+  </div>
+  <div class="modal-footer border-top"><button type="button" class="btn btn-light" (click)="close()">{{ 'Cerrar' | translate }}</button></div>
+</div>
+
+<div class="modal-content gamq-ruat-consultation" *ngIf="accion === 'consult'">
+  <div class="modal-header border-bottom py-2 px-3">
+    <div class="d-flex w-100 align-items-center justify-content-between">
+      <div class="d-flex align-items-center">
+        <div class="ms-2">
+          <h5 class="modal-title mb-0">{{ 'Consulta RUAT' | translate }}</h5>
+          <small class="text-muted">{{ 'Resultados de consulta' | translate }}: {{ consultation.length }}</small>
+        </div>
+      </div>
+      <button type="button" [disabled]="isConsulting" class="btn-close" [attr.aria-label]="'Cerrar' | translate" (click)="close()"></button>
+    </div>
+  </div>
+  <div class="modal-body px-3 py-2">
+    <div *ngIf="isConsulting" class="text-center py-4">
+      <div class="spinner-border text-info" role="status"></div>
+      <div class="text-muted small mt-2">{{ 'Consultando pago en RUAT...' | translate }}</div>
+    </div>
+    <section class="ruat-consultation-result" *ngFor="let item of consultation" [attr.aria-label]="'Resultado de consulta RUAT' | translate">
+      <div class="card border shadow-none mb-2">
+        <div class="card-header bg-light py-2 px-3">
+          <h6 class="mb-0 text-primary"><i class="ri-information-line me-1"></i>{{ 'Información de Reserva ·' | translate }} {{ item.reservaDto?.numeroReserva || ('Sin número registrado' | translate) }}</h6>
+        </div>
+        <div class="card-body py-2 px-3">
+          <div class="row g-2">
+            <div class="col-12 col-sm-6"><small class="text-muted d-block">{{ 'Contribuyente responsable' | translate }}</small><strong class="small">{{ item.reservaDto?.contribuyenteDto?.nombreCompleto || item.reservaDto?.contribuyenteDto?.nombre || ('No registrado' | translate) }}</strong></div>
+            <div class="col-12 col-sm-6"><small class="text-muted d-block">{{ 'Documento' | translate }}</small><strong class="small">{{ item.reservaDto?.contribuyenteDto?.tipoDocumento || '' }} {{ item.reservaDto?.contribuyenteDto?.numeroDocumento || 'N/A' }}</strong></div>
+            <div class="col-6"><small class="text-muted d-block">{{ 'Complejo' | translate }}</small><strong class="small">{{ item.reservaDto?.campoDeportivoDto?.complejoDto?.nombre || 'N/A' }}</strong></div>
+            <div class="col-6"><small class="text-muted d-block">{{ 'Campo deportivo' | translate }}</small><strong class="small">{{ item.reservaDto?.campoDeportivoDto?.nombre || 'N/A' }}</strong></div>
+            <div class="col-6"><small class="text-muted d-block">{{ 'Número de tasa' | translate }}</small><strong class="small">{{ item.reservaDto?.numeroTasa || 'N/A' }}</strong></div>
+            <div class="col-6"><small class="text-muted d-block">{{ 'Estado reserva' | translate }}</small><span class="badge" [ngClass]="getStatusBadgeClass(item.reservaDto?.estadoReserva)">{{ (item.reservaDto?.estadoReserva || 'N/A') | translate }}</span></div>
+            <div class="col-6"><small class="text-muted d-block">{{ 'Periodo inicio' | translate }}</small><strong class="small">{{ row.fechaInicio | date:'dd/MM/yyyy' }}</strong></div>
+            <div class="col-6"><small class="text-muted d-block">{{ 'Periodo fin' | translate }}</small><strong class="small">{{ row.fechaFin | date:'dd/MM/yyyy' }}</strong></div>
+            <div class="col-6"><small class="text-muted d-block">{{ 'Monto total' | translate }}</small><strong class="small">{{ item.reservaDto?.montoTotal | number:'1.2-2' }} Bs.</strong></div>
+          </div>
+        </div>
+      </div>
+      <div *ngIf="item.pagoData" class="card border border-success shadow-none mb-2">
+        <div class="card-header bg-success-subtle py-2 px-3"><h6 class="mb-0 text-success"><i class="ri-money-dollar-circle-line me-1"></i>{{ 'Información de Pago' | translate }}</h6></div>
+        <div class="card-body py-2 px-3"><div class="row g-2">
+          <div class="col-6"><small class="text-muted d-block">{{ 'Fecha de pago' | translate }}</small><strong class="small">{{ item.pagoData?.fechaPago }}</strong></div>
+          <div class="col-6"><small class="text-muted d-block">{{ 'Monto pagado' | translate }}</small><strong class="small">{{ item.pagoData?.montoPago || item.pagoData?.montoPagado }} Bs.</strong></div>
+          <div class="col-6"><small class="text-muted d-block">{{ 'Forma de pago' | translate }}</small><strong class="small">{{ item.pagoData?.formaPago || 'N/A' }}</strong></div>
+          <div class="col-6"><small class="text-muted d-block">{{ 'Entidad financiera' | translate }}</small><strong class="small">{{ item.pagoData?.entidadFinanciera || 'N/A' }}</strong></div>
+          <div class="col-6"><small class="text-muted d-block">{{ 'Folio' | translate }}</small><strong class="small">{{ item.pagoData?.folio || 'N/A' }}</strong></div>
+          <div class="col-6"><small class="text-muted d-block">{{ 'Estado pago' | translate }}</small><span class="badge bg-success-subtle text-success">{{ (item.pagoData?.estadoPago || 'PAGADO') | translate }}</span></div>
+        </div></div>
+      </div>
+      <div class="alert py-2 px-3 mb-0 d-flex align-items-start gap-2 gamq-ruat-feedback" role="status" [ngClass]="'alert-' + (item.type === 'error' ? 'danger' : item.type)">
+        <i class="fs-5 flex-shrink-0" aria-hidden="true" [ngClass]="{ 'ri-checkbox-circle-fill': item.type === 'success', 'ri-error-warning-fill': item.type === 'warning', 'ri-close-circle-fill': item.type === 'error', 'ri-information-fill': item.type === 'info' }"></i>
+        <div><div class="small fw-semibold ruat-message">{{ item.text }}</div><div *ngIf="item.detalleLocal" class="small mt-1">{{ 'Sistema local' | translate }}: {{ item.detalleLocal }}</div></div>
+      </div>
+    </section>
+    <p *ngIf="!isConsulting && !consultation.length" class="text-muted mb-0">{{ 'No hay resultados de consulta disponibles.' | translate }}</p>
+  </div>
+  <div class="modal-footer border-top py-2"><button type="button" class="btn btn-primary btn-sm" (click)="close()"><i class="ri-close-line me-1"></i>{{ 'Cerrar' | translate }}</button></div>
+</div>

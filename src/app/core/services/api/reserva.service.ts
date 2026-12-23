@@ -83,6 +83,21 @@ export class ReservaService {
     return apiGet<PageResponse<Reserva>>(this.http, `${this.apiUrl}/fechas`, 'obtener reservas por fecha', { params });
   }
 
+  /**
+   * Returns the reservations in a date range without going through the
+   * paginated listing endpoint. The backend exposes this as the same
+   * /fechas route using page=-1 and size=0.
+   */
+  getAllByReservationDate(fechaIni: Date, fechaFin: Date): Observable<Reserva[]> {
+    let params = new HttpParams()
+      .set('fechaIni', this.formatDateTime(fechaIni))
+      .set('fechaFin', this.formatDateTime(fechaFin))
+      .set('page', '-1')
+      .set('size', '0');
+
+    return apiGet<Reserva[]>(this.http, `${this.apiUrl}/fechas`, 'obtener reservas por rango de fechas', { params });
+  }
+
   getBySportField(uuidCampo: string): Observable<Reserva[]> {
     return apiGet<Reserva[]>(this.http, `${this.apiUrl}/campo/${uuidCampo}`, `obtener reservas por campo (${uuidCampo})`);
   }

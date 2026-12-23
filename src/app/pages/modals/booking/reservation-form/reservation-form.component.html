@@ -514,7 +514,7 @@
                     <div class="d-flex align-items-start flex-grow-1">
                       <i class="ri-building-fill text-info fs-4 me-2"></i>
                       <div>
-                        <span class="badge bg-info mb-1">Organización</span>
+                        <span class="badge bg-info mb-1">{{ 'Organización' | translate }}</span>
                         <strong class="d-block">{{ selectedOrganization.nombre }}</strong>
                         <small class="text-muted">{{ selectedOrganization.tipoOrganizacion }}</small>
                       </div>
@@ -527,6 +527,9 @@
                     </button>
                   </div>
                 </div>
+              </div>
+              <div *ngIf="submitted && reservationForm.errors?.['organizacionRequired']" class="invalid-feedback d-block">
+                {{ reservationForm.errors?.['organizacionRequired'] }}
               </div>
             </div>
           </div>

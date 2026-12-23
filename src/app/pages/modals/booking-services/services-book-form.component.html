@@ -1,0 +1,66 @@
+<div class="modal-content">
+  <div class="modal-header border-bottom py-2">
+    <div><h5 class="modal-title mb-1">{{ 'Nuevo detalle de libro' | translate }}</h5><small class="text-muted">{{ 'Registre una membresía o una sesión individual para usarla después en una liquidación.' | translate }}</small></div>
+    <button type="button" class="btn-close" [attr.aria-label]="'Cerrar' | translate" (click)="cancel()"></button>
+  </div>
+  <div class="modal-body">
+      <div *ngIf="isLoading" class="text-center py-5"><span class="spinner-border text-primary"></span><p class="text-muted mt-2">{{ 'Cargando complejos, campos, tarifas y contribuyentes...' | translate }}</p></div>
+      <form *ngIf="!isLoading" (ngSubmit)="save()">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">{{ 'Complejo deportivo *' | translate }}</label>
+            <select class="form-select" name="complex" [(ngModel)]="selectedComplexUuid" (ngModelChange)="complexChanged()" required>
+              <option value="">{{ 'Seleccione un complejo' | translate }}</option>
+              <option *ngFor="let complex of complexes" [value]="complex.uuid">{{ complex.nombre }}</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">{{ 'Campo deportivo *' | translate }}</label>
+            <select class="form-select" name="field" [(ngModel)]="selectedFieldUuid" (ngModelChange)="fieldChanged()" [disabled]="!selectedComplexUuid" required>
+              <option value="">{{ selectedComplexUuid ? ('Seleccione un campo' | translate) : ('Primero seleccione un complejo' | translate) }}</option>
+              <option *ngFor="let field of availableFields" [value]="field.uuid">{{ field.nombre }}</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">{{ 'Tipo de detalle *' | translate }}</label>
+            <select class="form-select" name="type" [(ngModel)]="tipoEntrada" (ngModelChange)="typeChanged()" required>
+              <option value="MEMBRESIA">{{ 'Membresía' | translate }}</option>
+              <option value="SESION">{{ 'Sesión' | translate }}</option>
+            </select>
+          </div>
+          <div class="col-md-8">
+            <label class="form-label">{{ 'Tarifa del campo *' | translate }}</label>
+            <select class="form-select" name="tariff" [(ngModel)]="tarifaUuid" [disabled]="!selectedFieldUuid" required>
+              <option value="">{{ 'Seleccione una tarifa' | translate }}</option>
+              <option *ngFor="let tariff of tariffsForEntry()" [value]="tariff.uuid">{{ tariff.descripcion || tariff.tipoCobro }} · {{ tariff.precioBase | number:'1.2-2' }} Bs.</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">{{ 'Contribuyente existente' | translate }}</label>
+            <div class="position-relative">
+              <input class="form-control" name="contributorSearch" [(ngModel)]="contributorSearch" (ngModelChange)="searchContributors($event)" [placeholder]="'Buscar contribuyente' | translate" autocomplete="off">
+              <div *ngIf="contributorSearch && filteredContributors.length" class="services-contributor-results">
+                <button type="button" class="list-group-item list-group-item-action" *ngFor="let contributor of filteredContributors | slice:0:20" (click)="selectContributor(contributor)">
+                  {{ contributor.nombreCompleto || (contributor.nombre + ' ' + contributor.primerApellido) }}
+                  <small class="d-block text-muted">{{ contributor.numeroDocumento || contributor.email }}</small>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">{{ 'Nombre del cliente *' | translate }}</label>
+            <input class="form-control" name="clientName" [(ngModel)]="clienteNombre" [readonly]="!!selectedContributorUuid" required>
+          </div>
+          <ng-container *ngIf="tipoEntrada === 'MEMBRESIA'">
+            <div class="col-md-6"><label class="form-label">{{ 'Fecha inicio *' | translate }}</label><input type="date" class="form-control" name="start" [(ngModel)]="fechaInicio" required></div>
+            <div class="col-md-6"><label class="form-label">{{ 'Fecha fin *' | translate }}</label><input type="date" class="form-control" name="end" [(ngModel)]="fechaFin" [min]="fechaInicio" required></div>
+          </ng-container>
+          <div class="col-md-6" *ngIf="tipoEntrada === 'SESION'"><label class="form-label">{{ 'Fecha de sesión *' | translate }}</label><input type="date" class="form-control" name="sessionDate" [(ngModel)]="fechaSesion" required></div>
+        </div>
+      </form>
+  </div>
+  <div class="modal-footer border-top">
+    <button type="button" class="btn btn-light" (click)="cancel()">{{ 'Cancelar' | translate }}</button>
+    <button type="button" class="btn btn-primary" [disabled]="isLoading" (click)="save()">{{ 'Registrar detalle' | translate }}</button>
+  </div>
+</div>

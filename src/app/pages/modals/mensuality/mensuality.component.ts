@@ -4,7 +4,7 @@ import { TermsConditionsComponent } from 'src/app/shared/extraspages/terms-condi
 import { UserRoleName, UserRoles } from 'src/app/core/constants/UserData';
 
 import { Component, inject, OnInit } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 
 import Swal from 'sweetalert2';
 
@@ -26,8 +26,21 @@ import { TipoOrganizacion } from 'src/app/core/constants/Features';
 import { EstadoReserva, EstadoValidacion } from 'src/app/core/constants/Estados';
 
 import { CommonModule } from '@angular/common';
+import { TranslateModule } from '@ngx-translate/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { ClasificadorRuatService } from 'src/app/core/services/api/clasificadorRuat.service';
+import { ClasificadorRuat } from 'src/app/core/models/clasificadorRuat.model';
+import { GlobalComponent } from 'src/app/global-component';
+
+function validarObservacion(control: AbstractControl): ValidationErrors | null {
+  const valor = String(control.value ?? '').trim();
+  if (!valor) return { required: true };
+  if (valor.length < 10) return { minlength: { requiredLength: 10, actualLength: valor.length } };
+  if (valor.length > 500) return { maxlength: { requiredLength: 500, actualLength: valor.length } };
+  return null;
+}
 
 type PeriodOption = { mes: number; año: number; label: string };
 
@@ -54,7 +67,7 @@ type MensualityCatalogs = {
 
 @Component({
   selector: 'app-monthly-registration-page', standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, TranslateModule],
   templateUrl: './mensuality.component.html',
   styleUrls: ['./mensuality.component.scss']
 })
@@ -77,6 +90,7 @@ export class MensualityComponent implements OnInit {
   defaultPeriodo?: { mesFiltro?: number; anioFiltro?: number };
 
   isLoading = false;
+  private clasificadorMensualidad?: ClasificadorRuat;
   periodRegistrationsLoaded = false;
 
   catalogs: MensualityCatalogs = {
@@ -128,7 +142,8 @@ export class MensualityComponent implements OnInit {
     private reservaService: ReservaService,
     private reservaPeriodoService: ReservaPeriodoService,
     private estudianteService: EstudianteEscuelaService,
-    private organizationService: OrganizacionService
+    private organizationService: OrganizacionService,
+    private clasificadorService: ClasificadorRuatService
   ) {}
 
   ngOnInit(): void {
@@ -137,6 +152,7 @@ export class MensualityComponent implements OnInit {
     this.userData = this.authService.currentUser();
     if (this.userRole !== 'Contribuyente') this.userData = this.userData.designacion.personaDto;
     this.initializeForm();
+    void this.loadClasificadorMensualidad().catch(() => { this.clasificadorMensualidad = undefined; });
     this.getOrganizations();
     this.loadAllPeriodRegistrations();
     if (this.userRole === 'Contribuyente' || !this.estudiantes.length) this.getStudents();
@@ -314,7 +330,7 @@ export class MensualityComponent implements OnInit {
       contribuyente: ['', Validators.required],
       entrenador: ['', Validators.required],
       periodSelection: [false, Validators.requiredTrue],
-      observaciones: ['']
+      observaciones: [GlobalComponent.OBSERVACIONES_DEFAULTS.MENSUALIDADES, [validarObservacion]]
     });
   }
 
@@ -585,6 +601,7 @@ export class MensualityComponent implements OnInit {
         throw new Error('La reserva base ya no está disponible para registrar mensualidades. Vuelva a seleccionar una reserva.');
       }
       this.selection.baseReservation = baseActual;
+      await this.loadClasificadorMensualidad();
       await this.refreshPeriodRegistrations();
       if (this.hasSelectedRegisteredPeriod()) {
         throw new Error('Una o más mensualidades seleccionadas ya fueron registradas. Revise los períodos disponibles e intente nuevamente.');
@@ -641,22 +658,28 @@ export class MensualityComponent implements OnInit {
     return Number(this.selection.school?.tarifaMensual || 0);
   }
 
+  private async loadClasificadorMensualidad(): Promise<void> {
+    const clasificadores = await firstValueFrom(this.clasificadorService.getAll());
+    const matches = clasificadores.filter(item => item.activo !== false &&
+      GlobalComponent.CLASIFICADORES_RUAT.MENSUALIDADES.includes(String(item.nombre || '').trim().toUpperCase()));
+    if (matches.length !== 1 || !matches[0].uuid || !matches[0].codigo || !matches[0].tipoArancel) {
+      this.clasificadorMensualidad = undefined;
+      throw new Error('Debe existir un clasificador RUAT activo y completo para mensualidades.');
+    }
+    this.clasificadorMensualidad = matches[0];
+  }
+
   private validateMensualidadTariffConfiguration(): string[] {
     const errors: string[] = [];
-    const tarifa = this.selection.baseReservation?.tarifaDto;
-    const clasificadorRuat = tarifa?.clasificadorRuatDto;
+    const clasificadorRuat = this.clasificadorMensualidad;
     const monthlyAmount = this.getMonthlyAmount();
 
-    if (!tarifa?.uuid) {
-      errors.push('La reserva recurrente base no tiene la configuración RUAT requerida.');
-    }
-
     if (!clasificadorRuat?.codigo) {
-      errors.push('La tarifa mensual no tiene código clasificador RUAT.');
+      errors.push('No se encontró el clasificador RUAT configurado para mensualidades.');
     }
 
     if (!clasificadorRuat?.tipoArancel) {
-      errors.push('La tarifa mensual no tiene tipo de arancel RUAT.');
+      errors.push('El clasificador RUAT de mensualidades no tiene tipo de arancel.');
     }
 
     if (clasificadorRuat && clasificadorRuat.activo === false) {
@@ -752,10 +775,8 @@ export class MensualityComponent implements OnInit {
       fechaLimitePago: null,
       montoTotal: this.getTotalAmount(),
       clasificadorRuatId:
-        this.selection.baseReservation?.tarifaDto?.clasificadorRuatDto?.uuid,
-      observaciones:
-        formValue.observaciones ||
-        `${detalles.length} mensualidad(es) - ${this.selection.school?.nombre}`,
+        this.clasificadorMensualidad?.uuid,
+      observaciones: String(formValue.observaciones || '').trim(),
 
       esReservaGratuita: false,
       motivoGratuidad: null,
@@ -971,8 +992,7 @@ export class MensualityComponent implements OnInit {
         return;
       }
 
-      const clasificadorRuat =
-        this.selection.baseReservation?.tarifaDto?.clasificadorRuatDto;
+      const clasificadorRuat = this.clasificadorMensualidad;
 
       if (!clasificadorRuat?.codigo || !clasificadorRuat?.tipoArancel) {
         reject(new Error('La tarifa no tiene un clasificador RUAT válido.'));
@@ -990,7 +1010,7 @@ export class MensualityComponent implements OnInit {
             monto: totalAmount.toFixed(2)
           }
         ],
-        observacion: 'Reserva de Cancha Deportiva GAMQ'
+        observacion: reservaData.observaciones
       };
 
       const ruatValidationErrors = this.validateRuatRegistrationData(ruatData);
@@ -1052,16 +1072,34 @@ export class MensualityComponent implements OnInit {
     const detalles = this.getSelectedDetails()
       .map(detalle => `${detalle.reservaRecurrenteBaseDto?.uuid}:${detalle.estudianteEscuelaDto?.uuid}:${detalle.año}-${detalle.mes}`)
       .sort();
-    return `mensualidad-tasa:${JSON.stringify({
+    const legacyKey = `mensualidad-tasa:${JSON.stringify({
       pagador: this.selection.payer?.uuid,
       escuela: this.selection.school?.uuid,
       total: this.getTotalAmount(),
       detalles
     })}`;
+    return legacyKey + ':clasificador:' + (this.clasificadorMensualidad?.uuid || '')
+      + ':observacion:' + encodeURIComponent(String(this.reservationForm.get('observaciones')?.value || '').trim());
   }
 
   private getIssuedTasa(): string | null {
-    try { return localStorage.getItem(this.issuedTasaStorageKey()); } catch { return null; }
+    try {
+      const key = this.issuedTasaStorageKey();
+      const legacyKey = key.split(':clasificador:')[0];
+      const legacyTasa = localStorage.getItem(legacyKey);
+      if (legacyTasa) {
+        throw new Error('Existe una tasa anterior pendiente. Verifique ese registro antes de continuar.');
+      }
+      const otherKey = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index))
+        .find(candidate => candidate !== null && candidate !== key && candidate.startsWith(legacyKey + ':clasificador:'));
+      if (otherKey && localStorage.getItem(otherKey)) {
+        throw new Error('Existe una tasa anterior con datos diferentes. Verifique ese registro antes de continuar.');
+      }
+      return localStorage.getItem(key);
+    } catch (error) {
+      if (error instanceof Error && error.message.startsWith('Existe una tasa anterior')) throw error;
+      return null;
+    }
   }
 
   private rememberIssuedTasa(numeroTasa: string): void {

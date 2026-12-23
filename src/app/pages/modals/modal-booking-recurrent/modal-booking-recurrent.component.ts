@@ -1,5 +1,6 @@
 import { Component, EventEmitter, Input, Output, OnInit, TemplateRef, ViewChild, AfterViewInit, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { TranslateModule } from '@ngx-translate/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { NgbModal, NgbNavModule } from '@ng-bootstrap/ng-bootstrap';
 import Swal from 'sweetalert2';
@@ -22,8 +23,7 @@ import { getPaymentValidationHours } from 'src/app/core/utils/configuracion-sist
 @Component({
   selector: 'app-booking-recurrent-modal',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, 
-    NgbNavModule, FormsModule],
+  imports: [CommonModule, ReactiveFormsModule, NgbNavModule, FormsModule, TranslateModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './modal-booking-recurrent.component.html',
   styleUrls: ['./modal-booking-recurrent.component.scss']
@@ -480,7 +480,7 @@ export class BookingRecurrentModalComponent implements OnInit, AfterViewInit {
           tipoArancel: reservaData.tarifaDto?.clasificadorRuatDto?.tipoArancel || 'DI',
           monto: Number(reservaData.montoTotal).toFixed(2)
         }],
-        observacion: reservaData.reservaRecurrenteDto?.observaciones || 'Reserva Recurrente de Cancha Deportiva GAMQ'
+        observacion: reservaData.observaciones
       };
 
       const code = reservaData.contribuyenteDto.codigoContribuyente || '';

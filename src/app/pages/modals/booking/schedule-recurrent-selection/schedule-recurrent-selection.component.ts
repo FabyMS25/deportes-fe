@@ -3,6 +3,7 @@ import { Component, Input, Output, EventEmitter, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgbNavModule } from '@ng-bootstrap/ng-bootstrap';
 import { CommonModule } from '@angular/common';
+import { TranslateModule } from '@ngx-translate/core';
 
 import { CampoDeportivo } from 'src/app/core/models/campoDeportivo.model';
 import { ReservaRecurrente } from 'src/app/core/models/reservaRecurrente.model';
@@ -36,7 +37,7 @@ const MAX_SLOTS = 5;
 @Component({
   selector: 'app-schedule-recurrent-selection',
   standalone: true,
-  imports: [CommonModule, NgbNavModule, FormsModule],
+  imports: [CommonModule, NgbNavModule, FormsModule, TranslateModule],
   templateUrl: './schedule-recurrent-selection.component.html',
   styleUrls: ['./schedule-recurrent-selection.component.scss']
 })
@@ -106,8 +107,6 @@ export class ScheduleRecurrentSelectionComponent implements OnInit {
         return d ? d * 24 : undefined;
       case 'mensualidad':
       case 'por_sesion':
-      case 'por_club':
-        return this.getActiveNumericConfig(ClaveConfiguracion.HORAS_ANTICIPACION_RECURRENTES);
       default:
         return this.getActiveNumericConfig(ClaveConfiguracion.HORAS_ANTICIPACION_RESERVAS_PUNTUALES);
     }
@@ -815,10 +814,6 @@ export class ScheduleRecurrentSelectionComponent implements OnInit {
       case 'mensualidad':
         this.calculatedTariff = this.dataTariff.precioBase * billingMonths;
         this.tariffDetails.push(`Tarifa mensual: Bs. ${this.dataTariff.precioBase} × ${billingMonths} mes(es) = Bs. ${this.calculatedTariff.toFixed(2)}`);
-        break;
-      case 'por_club':
-        this.calculatedTariff = this.dataTariff.precioBase * billingMonths;
-        this.tariffDetails.push(`Tarifa por club: Bs. ${this.dataTariff.precioBase} × ${billingMonths} mes(es) = Bs. ${this.calculatedTariff.toFixed(2)}`);
         break;
       case 'por_sesion': {
         const h = this.calculateHoursWithinTariffRange();

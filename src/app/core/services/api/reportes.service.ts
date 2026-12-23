@@ -218,6 +218,14 @@ export class ReportsService {
     });
   }
 
+  getTicketServices(uuid: string): Observable<ArrayBuffer> {
+    const params = new HttpParams().set('uuid', uuid);
+    return apiGet<ArrayBuffer>(this.http, `${this.apiUrl}/ticket-services`, `generar ticket de servicios (${uuid})`, {
+      responseType: 'arraybuffer',
+      params
+    });
+  }
+
   getPayTicket(uuid: string): Observable<ArrayBuffer> {
     let params = new HttpParams();
     params = params.append('uuid', uuid);

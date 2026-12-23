@@ -36,6 +36,10 @@ export interface PageResponse<T> {
   totalPages: number;
   number: number;
   size: number;
+  pageable?: {
+    pageNumber: number;
+    pageSize: number;
+  };
 }
 
 type WrappedApiResponse = {

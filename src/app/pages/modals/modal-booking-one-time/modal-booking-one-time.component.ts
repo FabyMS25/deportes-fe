@@ -12,6 +12,7 @@ import {
   CUSTOM_ELEMENTS_SCHEMA
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { TranslateModule } from '@ngx-translate/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { NgbModal, NgbNavModule } from '@ng-bootstrap/ng-bootstrap';
 import Swal from 'sweetalert2';
@@ -35,7 +36,7 @@ import { getPaymentValidationHours } from 'src/app/core/utils/configuracion-sist
 @Component({
   selector: 'app-booking-one-time-modal',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, NgbNavModule, FormsModule],
+  imports: [CommonModule, ReactiveFormsModule, NgbNavModule, FormsModule, TranslateModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './modal-booking-one-time.component.html',
   styleUrls: ['./modal-booking-one-time.component.scss'],
@@ -186,7 +187,7 @@ export class BookingOneTimeModalComponent implements OnInit, OnChanges, AfterVie
       fechaUso: this.formatDateForInput(this.row?.fechaUso),
       horaInicio,
       horaFin,
-      observaciones: this.row?.observaciones || ''
+      observaciones: this.row?.reservaDto?.observaciones || ''
     });
     this.recalculateEndTime(horaInicio);
     this.reservationForm.markAsPristine();
@@ -383,7 +384,6 @@ export class BookingOneTimeModalComponent implements OnInit, OnChanges, AfterVie
       fechaUso: raw.fechaUso,
       horaInicio: `${raw.horaInicio}:00`,
       horaFin: `${raw.horaFin}:00`,
-      observaciones: raw.observaciones
     };
 
     this.validateAndUpdateSchedule(updatePayload);
@@ -716,9 +716,8 @@ export class BookingOneTimeModalComponent implements OnInit, OnChanges, AfterVie
           monto: Number(reservaData.montoTotal).toFixed(2)
         }],
         observacion:
-          reservaData.reservaPuntualDto?.observaciones ||
-          reservaData.reservaRecurrenteDto?.observaciones ||
-          'Reserva de Cancha Deportiva GAMQ'
+          reservaData.observaciones ||
+          ''
       };
 
       const code = reservaData.contribuyenteDto.codigoContribuyente || ''; 

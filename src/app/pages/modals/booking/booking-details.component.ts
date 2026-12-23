@@ -119,7 +119,7 @@ export class BookingDetailsComponent implements OnInit, OnDestroy {
     switch (this.bookingState.tarifa.tipoCobro) {
       case 'por_evento':
         return this.getConfigValueDisplay(ClaveConfiguracion.DIAS_ANTICIPACION_EVENTOS);
-      case 'mensualidad': case 'por_sesion': case 'por_club':
+      case 'mensualidad': case 'por_sesion':
         return this.getConfigValueDisplay(ClaveConfiguracion.HORAS_ANTICIPACION_RECURRENTES);
       default:
         return this.getConfigValueDisplay(ClaveConfiguracion.HORAS_ANTICIPACION_RESERVAS_PUNTUALES);
