@@ -1,1 +1,30 @@
 <router-outlet></router-outlet>
+
+@if (installBannerVisible) {
+  <aside class="app-install-banner" role="region" aria-labelledby="app-install-title">
+    <div class="app-install-banner__icon" aria-hidden="true">
+      <img src="assets/icons/logos/logo.png" alt="">
+    </div>
+    <div class="app-install-banner__content">
+      <strong id="app-install-title">¿Deseas instalar Deportes GAMQ?</strong>
+      <p>Agrega un acceso directo a tu pantalla de inicio para ingresar más rápido.</p>
+      @if (iosInstallInstructionsVisible) {
+        <p class="app-install-banner__instructions">
+          En Safari, toca <strong>Compartir</strong> y luego <strong>Añadir a pantalla de inicio</strong>.
+        </p>
+      }
+      @if (installError) {
+        <p class="app-install-banner__error">{{ installError }}</p>
+      }
+    </div>
+    <div class="app-install-banner__actions">
+      <button type="button" class="btn btn-success" (click)="installOrShowInstructions()">
+        {{ isIosInstall ? (iosInstallInstructionsVisible ? 'Ver menos' : 'Cómo instalar') : 'Instalar' }}
+      </button>
+      <button type="button" class="app-install-banner__close" aria-label="Cerrar aviso de instalación"
+        (click)="dismissInstallBanner()">
+        <i class="ri-close-line" aria-hidden="true"></i>
+      </button>
+    </div>
+  </aside>
+}
