@@ -40,6 +40,7 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly fallbackPhoto = 'assets/images/fields/img-1.png';
 
   guidesOpen = false;
+  navOpen = false;
 
   readonly hours = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
   days: { label: string; day: string }[] = [];
@@ -205,8 +206,23 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
   goGuide(section: string) { this.guidesOpen = false; this.scrollTo(section); }
   goReg(i: number) { this.regStep = Math.max(0, Math.min(this.regSteps.length - 1, i)); }
 
-  @HostListener('document:click')
-  closeMenus() { this.guidesOpen = false; }
+  @HostListener('document:click', ['$event'])
+  closeMenus(event: MouseEvent) {
+    this.guidesOpen = false;
+    const navbar = this.host.nativeElement.querySelector('#navbar');
+    if (event.target instanceof Node && !navbar?.contains(event.target)) {
+      this.navOpen = false;
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  closeNavigation() {
+    this.navOpen = false;
+    this.guidesOpen = false;
+  }
+
+  toggleNav() { this.navOpen = !this.navOpen; }
+  closeNav() { this.navOpen = false; }
 
   private photoUrl(name: string, i: number): string {
     return `${this.photoBase}${encodeURIComponent(name.trim())}.${this.photoExts[i]}`;
@@ -245,7 +261,8 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
     if (el) {
       window.scrollTo({ top: el.getBoundingClientRect().top + window.pageYOffset + offset, behavior: 'smooth' });
     }
-    document.getElementById('navbarSupportedContent')?.classList.remove('show');
+    this.closeNav();
+    this.guidesOpen = false;
     this.currentSection = section;
   }
 

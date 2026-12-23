@@ -1,17 +1,18 @@
 <div class="layout-wrapper landing dp">
   <nav class="navbar navbar-expand-lg navbar-landing navbar-light fixed-top" id="navbar" (window:scroll)="windowScroll()">
     <div class="container">
-      <a class="navbar-brand" routerLink="">
+      <a class="navbar-brand" routerLink="" (click)="closeNav()">
         <img src="assets/icons/logos/logo-dark.png" class="card-logo card-logo-dark" alt="Deportes GAMQ" height="65">
         <img src="assets/icons/logos/logo-light.png" class="card-logo card-logo-light" alt="Deportes GAMQ" height="65">
       </a>
-      <button class="navbar-toggler py-0 fs-20 text-body" type="button" data-bs-toggle="collapse"
-        data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent"
-        aria-expanded="false" aria-label="Abrir menú de navegación">
-        <i class="mdi mdi-menu"></i>
+      <button class="navbar-toggler py-0 fs-20 text-body" type="button"
+        aria-controls="navbarSupportedContent" [attr.aria-expanded]="navOpen"
+        [attr.aria-label]="navOpen ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'"
+        (click)="toggleNav()">
+        <i class="mdi" [class.mdi-menu]="!navOpen" [class.mdi-close]="navOpen" aria-hidden="true"></i>
       </button>
 
-      <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <div class="collapse navbar-collapse" [class.show]="navOpen" id="navbarSupportedContent">
         <ul class="navbar-nav mx-auto mt-2 mt-lg-0" id="navbar-example" aria-label="Secciones">
           <li class="nav-item"><button type="button" class="nav-link" [class.active]="currentSection === 'hero'" (click)="scrollTo('hero')">Inicio</button></li>
           <li class="nav-item"><button type="button" class="nav-link" [class.active]="currentSection === 'complejos'" (click)="scrollTo('complejos')">Complejos</button></li>
@@ -31,10 +32,10 @@
         </ul>
         <div class="d-flex flex-wrap gap-2 mt-2 mt-lg-0">
           @if (isLoggedIn) {
-            <a [routerLink]="entryLink" class="btn btn-dp"><i class="ri-dashboard-line align-middle me-1"></i> Ir a mi panel</a>
+            <a [routerLink]="entryLink" class="btn btn-dp" (click)="closeNav()"><i class="ri-dashboard-line align-middle me-1"></i> Ir a mi panel</a>
           } @else {
-            <a routerLink="/auth/login" class="btn dp-nav-login"><i class="ri-login-circle-line align-middle me-1"></i> Ingresar</a>
-            <a routerLink="/auth/signup-check" class="btn btn-dp"><i class="ri-user-add-line align-middle me-1"></i> Registrarme</a>
+            <a routerLink="/auth/login" class="btn dp-nav-login" (click)="closeNav()"><i class="ri-login-circle-line align-middle me-1"></i> Ingresar</a>
+            <a routerLink="/auth/signup-check" class="btn btn-dp" (click)="closeNav()"><i class="ri-user-add-line align-middle me-1"></i> Registrarme</a>
           }
         </div>
       </div>
