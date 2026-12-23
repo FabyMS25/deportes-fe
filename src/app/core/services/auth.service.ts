@@ -132,12 +132,13 @@ export class AuthenticationService {
         CONTRIBUYENTES_UNAVAILABLE: 'LOGIN_UI.CONTRIBUYENTES_UNAVAILABLE'
       };
       const codeMessage = response?.code ? translatedByCode[response.code] : undefined;
+      const serviceUnavailable = error?.status === 0 || [502, 503, 504].includes(error?.status);
       return {
         success: false,
         message: codeMessage
           ? this.translate.instant(codeMessage)
           : responseMessage || this.translate.instant(
-          error?.status === 0 ? 'LOGIN_UI.UNAVAILABLE' : 'LOGIN_UI.FAILED'
+          serviceUnavailable ? 'LOGIN_UI.UNAVAILABLE' : 'LOGIN_UI.FAILED'
         )
       };
     }

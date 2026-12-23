@@ -1,0 +1,110 @@
+<div class="modal-content">
+  <div class="modal-header">
+    <div>
+      <h5 class="modal-title mb-1">
+        {{ (action === 'delete' ? 'Eliminar detalle del libro' : 'Detalle del libro') | translate }}
+      </h5>
+      <small *ngIf="action === 'delete'" class="text-muted">
+        {{ 'Confirme la eliminación de este detalle del libro.' | translate }}
+      </small>
+    </div>
+    <button type="button" class="btn-close" [attr.aria-label]="'Cerrar' | translate" (click)="close()"></button>
+  </div>
+
+  <div class="modal-body" *ngIf="entry">
+    <div *ngIf="action === 'delete'" class="alert alert-warning" role="note">
+      {{ 'Esta acción no se puede deshacer.' | translate }}
+    </div>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <small class="text-muted d-block">{{ 'Cliente' | translate }}</small>
+        <strong>{{ entry.clienteNombre }}</strong>
+      </div>
+      <div class="col-md-6">
+        <small class="text-muted d-block">{{ 'Contribuyente asociado' | translate }}</small>
+        <strong>{{ entry.contribuyenteNombre || ('Persona no registrada' | translate) }}</strong>
+      </div>
+      <div class="col-md-6">
+        <small class="text-muted d-block">{{ 'Complejo deportivo' | translate }}</small>
+        <strong>{{ entry.complejoNombre || '—' }}</strong>
+      </div>
+      <div class="col-md-6">
+        <small class="text-muted d-block">{{ 'Campo deportivo' | translate }}</small>
+        <strong>{{ entry.campoNombre || '—' }}</strong>
+      </div>
+      <div class="col-md-6">
+        <small class="text-muted d-block">{{ 'Código del campo' | translate }}</small>
+        <strong>{{ entry.campoCodigo || '—' }}</strong>
+      </div>
+      <div class="col-md-6">
+        <small class="text-muted d-block">{{ 'Tarifa' | translate }}</small>
+        <strong>{{ entry.tarifaDescripcion || '—' }}</strong>
+      </div>
+      <div class="col-md-6">
+        <small class="text-muted d-block">{{ 'Clasificador RUAT' | translate }}</small>
+        <strong>{{ entry.clasificadorRuatNombre || '—' }}</strong>
+      </div>
+      <div class="col-md-6">
+        <small class="text-muted d-block">{{ 'Tipo' | translate }}</small>
+        <strong>{{ (entry.tipoEntrada === 'MEMBRESIA' ? 'Membresía' : 'Sesión') | translate }}</strong>
+      </div>
+      <div class="col-md-6">
+        <small class="text-muted d-block">{{ 'Tipo de cobro' | translate }}</small>
+        <strong>{{ (entry.tarifaTipoCobro || '—') | translate }}</strong>
+      </div>
+      <div class="col-md-6">
+        <small class="text-muted d-block">{{ 'Vigencia de la tarifa' | translate }}</small>
+        <strong>
+          {{ entry.tarifaFechaInicio | date:'dd/MM/yyyy' }}
+          <span *ngIf="entry.tarifaFechaFin"> – {{ entry.tarifaFechaFin | date:'dd/MM/yyyy' }}</span>
+        </strong>
+      </div>
+      <div class="col-md-6">
+        <small class="text-muted d-block">{{ 'Frecuencia' | translate }}</small>
+        <strong>{{ (entry.tarifaFrecuencia || '—') | translate }}</strong>
+      </div>
+      <div class="col-md-6">
+        <small class="text-muted d-block">{{ 'Sesiones incluidas' | translate }}</small>
+        <strong>{{ entry.tarifaSesionesIncluidas ?? '—' }}</strong>
+      </div>
+      <div class="col-md-6">
+        <small class="text-muted d-block">{{ 'Cantidad' | translate }}</small>
+        <strong>{{ entry.cantidad ?? 0 }}</strong>
+      </div>
+      <div class="col-md-6">
+        <small class="text-muted d-block">{{ 'Precio unitario' | translate }}</small>
+        <strong>{{ entry.precioUnitario | number:'1.2-2' }} Bs.</strong>
+      </div>
+      <div class="col-md-6">
+        <small class="text-muted d-block">{{ 'Importe' | translate }}</small>
+        <strong>{{ entry.subtotal | number:'1.2-2' }} Bs.</strong>
+      </div>
+      <div class="col-12" *ngIf="entry.tipoEntrada === 'MEMBRESIA'">
+        <small class="text-muted d-block">{{ 'Periodo' | translate }}</small>
+        <strong>{{ entry.fechaInicio | date:'dd/MM/yyyy' }} – {{ entry.fechaFin | date:'dd/MM/yyyy' }}</strong>
+      </div>
+      <div class="col-12" *ngIf="entry.tipoEntrada === 'SESION'">
+        <small class="text-muted d-block">{{ 'Fecha de sesión' | translate }}</small>
+        <strong>{{ entry.fechaSesion | date:'dd/MM/yyyy' }}</strong>
+      </div>
+      <div class="col-md-6">
+        <small class="text-muted d-block">{{ 'Estado del detalle' | translate }}</small>
+        <strong>{{ (entry.estadoDetalle || 'Registrado') | translate }}</strong>
+      </div>
+      <div class="col-md-6">
+        <small class="text-muted d-block">{{ 'Fecha de creación' | translate }}</small>
+        <strong>{{ entry.fechaCreacion | date:'dd/MM/yyyy HH:mm' }}</strong>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-footer">
+    <button type="button" class="btn btn-light" [disabled]="isDeleting" (click)="close()">
+      {{ (action === 'delete' ? 'Cancelar' : 'Cerrar') | translate }}
+    </button>
+    <button *ngIf="action === 'delete' && !entry?.reservaServicesUuid" type="button" class="btn btn-danger" [disabled]="isDeleting" (click)="deleteEntry()">
+      <span *ngIf="isDeleting" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+      {{ 'Eliminar' | translate }}
+    </button>
+  </div>
+</div>

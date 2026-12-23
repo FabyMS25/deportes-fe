@@ -15,8 +15,8 @@ import { CsvColumn, CreateOption } from 'src/app/shared/data-header/data-header.
 import { ColumnDefinition } from 'src/app/shared/data-table/data-table.component';
 import { BreadCrumbItem } from 'src/app/shared/breadcrumbs/breadcrumbs.component';
 import { ServicesFormComponent } from '../../modals/booking-services/services-form.component';
-import { ServicesBookViewComponent } from '../../modals/booking-services/services-book-view.component';
 import { ServicesBookFormComponent } from '../../modals/booking-services/services-book-form.component';
+import { ServicesBookEntryModalComponent } from '../../modals/services-book-entry-modal/services-book-entry-modal.component';
 import { TicketComponent } from '../reports/ticket/ticket.component';
 import { CampoDeportivo } from 'src/app/core/models/campoDeportivo.model';
 import { SportsFieldsService } from 'src/app/core/services/api/sports-fields.service';
@@ -72,6 +72,11 @@ export class BookingServicesComponent implements OnInit, OnDestroy {
   readonly closeActionLabel = (row: any): string =>
     StatusUtils.reservationCloseAction(row?.reservaDto || row, this.canActivate)?.label || '';
 
+  readonly bookCloseActionLabel = (entry: ReservaServicesBook): string =>
+    this.canActivate.includes('ANULAR-LIBRO') && !!entry?.uuid && !entry.reservaServicesUuid
+      ? this.translate.instant('Eliminar')
+      : '';
+
   csvColumns: CsvColumn<ReservaServices>[] = [];
 
   constructor(
@@ -101,7 +106,7 @@ export class BookingServicesComponent implements OnInit, OnDestroy {
       { name: 'Organización', prop: 'reservaDto.organizacionDto.nombre', sortable: true, visible: false },
       { name: 'Tipo de reserva', prop: 'reservaDto.tipoReserva', sortable: true, visible: false },
       { name: 'Clasificador RUAT', prop: 'clasificadorNombre', sortable: false, visible: false, value: row => this.classifierName(row as ReservaServices) },
-      { name: 'Tarifas utilizadas', prop: 'tarifasResumen', sortable: false, visible: false, value: row => this.tariffsSummary(row as ReservaServices) },
+      { name: 'Tarifas', prop: 'tarifasResumen', sortable: false, visible: false, value: row => this.tariffsSummary(row as ReservaServices) },
       { name: 'Cantidad de tarifas', prop: 'tarifasCount', sortable: false, number: true, visible: false, value: row => this.tariffDetails(row as ReservaServices).length },
       { name: 'Detalles del libro', prop: 'bookEntriesCount', sortable: false, number: true, visible: false, value: row => (row as ReservaServices).bookEntries?.length || 0 },
       { name: 'Resumen del libro', prop: 'bookEntriesSummary', sortable: false, visible: false, value: row => this.bookSummary(row as ReservaServices) },
@@ -129,9 +134,7 @@ export class BookingServicesComponent implements OnInit, OnDestroy {
       { name: 'Última consulta de pago', prop: 'reservaDto.pagosDtoList[0].ultimaConsulta', sortable: false, date: true, visible: false },
       { name: 'Observaciones de pago', prop: 'reservaDto.pagosDtoList[0].observaciones', sortable: false, visible: false, truncate: 120 },
       { name: 'Tipos de cobro', prop: 'tiposCobroResumen', sortable: false, visible: false, value: row => this.typesSummary(row as ReservaServices) },
-      { name: 'Tipos de cálculo', prop: 'tiposCalculoResumen', sortable: false, visible: false, value: row => this.calculationTypesSummary(row as ReservaServices) },
       { name: 'Reglas tarifarias aplicadas', prop: 'reglasTarifarias', sortable: false, visible: false, value: row => this.rulesSummary(row as ReservaServices) },
-      { name: 'Datos de cálculo', prop: 'datosCalculo', sortable: false, visible: false, value: row => this.calculationDataSummary(row as ReservaServices) }
     ];
     this.bookColumnsList = [
       { name: 'Cliente', prop: 'clienteNombre', sortable: true, visible: true },
@@ -152,7 +155,7 @@ export class BookingServicesComponent implements OnInit, OnDestroy {
       { name: 'Frecuencia de tarifa', prop: 'tarifaFrecuencia', sortable: false, visible: false },
       { name: 'Sesiones incluidas', prop: 'tarifaSesionesIncluidas', sortable: false, number: true, visible: false },
       { name: 'Estado', prop: 'estadoDetalle', sortable: true, tag: true, visible: true },
-      { name: 'Fecha de creación', prop: 'fechaCreacion', sortable: true, date: true, visible: true }
+      { name: 'Fecha de creación', prop: 'fechaCreacion', sortable: true, date: true, visible: false }
     ];
     this.createOptions = [
       ...(this.canActivate.includes('CREAR') ? [{ value: 'LIQUIDACION', label: 'Liquidación de servicios' }] : []),
@@ -272,10 +275,29 @@ export class BookingServicesComponent implements OnInit, OnDestroy {
     this.activeBookStatusTab = changeEvent.nextId;
   }
 
-  showBookEntry(entry: ReservaServicesBook): void {
-    if (!this.canActivate.includes('VER')) return;
-    const modalRef = this.modalService.open(ServicesBookViewComponent, { centered: true, size: 'lg' });
+  openModalBook(
+    entry: ReservaServicesBook | undefined,
+    action: 'show' | 'delete',
+    size: 'sm' | 'md' | 'lg' | 'xl'
+  ): void {
+    const permission = action === 'show' ? 'VER' : 'ANULAR-LIBRO';
+    if (!entry || !this.canActivate.includes(permission)) return;
+    if (action === 'delete' && (!entry.uuid || entry.reservaServicesUuid)) return;
+
+    const modalRef = this.modalService.open(ServicesBookEntryModalComponent, {
+      ...(size === 'md' ? {} : { size }),
+      centered: true,
+      backdrop: 'static'
+    });
     modalRef.componentInstance.entry = entry;
+    modalRef.componentInstance.action = action;
+    modalRef.componentInstance.canActivate = this.canActivate;
+    modalRef.result.then(
+      deleted => {
+        if (deleted) void this.getBookEntries();
+      },
+      () => undefined
+    );
   }
 
   filteredBookEntries(): ReservaServicesBook[] {
@@ -474,17 +496,10 @@ export class BookingServicesComponent implements OnInit, OnDestroy {
     return [...new Set(this.tariffDetails(row).map(detail => detail.tipoCobro).filter(Boolean))].join(', ') || '—';
   }
 
-  private calculationTypesSummary(row: ReservaServices): string {
-    return [...new Set(this.tariffDetails(row).map(detail => detail.tipoCalculo).filter(Boolean))].join(', ') || '—';
-  }
-
   private rulesSummary(row: ReservaServices): string {
     return this.tariffDetails(row).map(detail => detail.reglaAplicada).filter(Boolean).join(' · ') || '—';
   }
 
-  private calculationDataSummary(row: ReservaServices): string {
-    return this.tariffDetails(row).map(detail => detail.datosSnapshot).filter(Boolean).join(' · ') || '—';
-  }
 
   private bookSummary(row: ReservaServices): string {
     return (row.bookEntries || []).map(entry => {

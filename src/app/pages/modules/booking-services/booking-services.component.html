@@ -182,10 +182,14 @@
         [allcontent]="filteredBookEntries()"
         [serverSidePagination]="false"
         [multiCheck]="false"
-        [actions]="{ show: canActivate.includes('VER') }"
+        [actions]="{
+          show: canActivate.includes('VER'),
+          closeForRow: bookCloseActionLabel
+        }"
         [emptyMessage]="'No hay detalles de libro disponibles.' | translate"
         [emptyDescription]="'Los detalles registrados y todavía no declarados aparecerán aquí.' | translate"
-        (showItemEmitter)="showBookEntry($event)"
+        (showItemEmitter)="openModalBook($event, 'show', 'md')"
+        (closeItemEmitter)="openModalBook($event, 'delete', 'md')"
         [viewMode]="viewMode">
       </app-data-table>
     </div>

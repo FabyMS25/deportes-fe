@@ -59,7 +59,6 @@ export class LoginComponent implements OnInit {
     this.isCheckingConnection = false;
     if (!result.success) {
       this.errorMessage = result.message || this.translate.instant('LOGIN_UI.FAILED');
-      this.loginForm.patchValue({ password: '' });
       return;
     }
     this.errorMessage = '';
